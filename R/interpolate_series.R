@@ -19,8 +19,9 @@
 #' @param method Interpolation method. One of `"auto"`, `"kalman"`,
 #'   `"linear"`, or `"spline"`. `"auto"` tries a structural time-series
 #'   Kalman smoother and falls back to linear interpolation, with a message,
-#'   when the model cannot be estimated or its level and slope variances are
-#'   both zero. `"kalman"` errors in the first case and warns in the second.
+#'   when the model cannot be estimated or, for a nonseasonal model, its level
+#'   and slope variances are both zero. `"kalman"` errors in the first case and
+#'   warns in the second.
 #'   Both keep the Kalman estimates, with a warning, when the model fit does
 #'   not converge.
 #' @param max_gap Maximum consecutive missing periods to interpolate. `NULL`
@@ -635,10 +636,12 @@ interpolate_series <- function(
     stop("KalmanSmooth returned invalid estimates.", call. = FALSE)
   }
 
-  # With no level or slope noise, the smoother fits one global trend line, so
-  # fills ignore the observations around each gap.
+  # With no level or slope noise, a trend model fits one global trend line, so
+  # fills ignore the observations around each gap. A seasonal model still
+  # tracks the season, so its fills stay informative.
   state_variances <- fit$coef[c("level", "slope")]
-  degenerate <- all(state_variances <= 1e-8 * stats::var(x, na.rm = TRUE))
+  degenerate <- type == "trend" &&
+    all(state_variances <= 1e-8 * stats::var(x, na.rm = TRUE))
 
   x[missing] <- estimates[missing]
   attr(x, "converged") <- fit$code == 0

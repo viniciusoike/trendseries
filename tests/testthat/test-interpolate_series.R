@@ -478,3 +478,22 @@ test_that("auto keeps the Kalman fill on a seasonal series", {
   kalman <- interpolate_series(data, frequency = 12, method = "kalman")
   expect_equal(auto$value, kalman$value)
 })
+
+test_that("auto keeps the Kalman fill when only the seasonal state varies", {
+  set.seed(7)
+  values <- 100 + 20 * cos(pi * seq_len(120)) + stats::rnorm(120, sd = 10)
+  values[4] <- NA
+  data <- data.frame(
+    date = seq(as.Date("1960-01-01"), by = "6 months", length.out = 120),
+    value = values
+  )
+
+  expect_no_warning(
+    kalman <- interpolate_series(data, frequency = 2, method = "kalman")
+  )
+  expect_no_message(
+    auto <- interpolate_series(data, frequency = 2, method = "auto")
+  )
+  expect_equal(auto$value, kalman$value)
+  expect_gt(auto$value[4], 100)
+})

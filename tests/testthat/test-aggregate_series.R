@@ -272,3 +272,17 @@ test_that("the incomplete-period warning names groups and is raised once", {
   expect_match(warnings, "c: 2020-10-01")
   expect_no_match(warnings, "a: ")
 })
+
+test_that("a monthly series with alternating gaps still warns", {
+  data <- data.frame(
+    date = seq(as.Date("2020-01-01"), by = "month", length.out = 12),
+    value = 1
+  )
+  data <- data[!format(data$date, "%m") %in% c("02", "04", "06", "08", "10"), ]
+
+  expect_warning(
+    sums <- aggregate_series(data, period = "quarter", summary = "sum"),
+    "2020-04-01"
+  )
+  expect_equal(sums$value, c(2, 1, 2, 2))
+})

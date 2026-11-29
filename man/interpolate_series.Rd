@@ -31,8 +31,9 @@ interpolate_series(
 \item{method}{Interpolation method. One of \code{"auto"}, \code{"kalman"},
 \code{"linear"}, or \code{"spline"}. \code{"auto"} tries a structural time-series
 Kalman smoother and falls back to linear interpolation, with a message,
-when the model cannot be estimated or its level and slope variances are
-both zero. \code{"kalman"} errors in the first case and warns in the second.
+when the model cannot be estimated or, for a nonseasonal model, its level
+and slope variances are both zero. \code{"kalman"} errors in the first case and
+warns in the second.
 Both keep the Kalman estimates, with a warning, when the model fit does
 not converge.}
 

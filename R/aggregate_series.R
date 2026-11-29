@@ -160,17 +160,18 @@ aggregate_series <- function(
 
 # Target periods missing an input period between the first and last date.
 # Only regular calendar inputs (monthly to annual) imply a fixed count per
-# period; weekly and daily calendars vary, so they are not checked.
+# period; weekly and daily calendars vary, so they are not checked. The input
+# frequency comes from the smallest step between calendar months, so gaps
+# that hide the modal spacing do not hide the cadence.
 .incomplete_periods <- function(dates, period) {
-  if (length(dates) < 2) {
+  months <- lubridate::year(dates) * 12 + lubridate::month(dates)
+  if (length(unique(months)) < 2 || anyDuplicated(months) > 0) {
     return(as.Date(character()))
   }
-  frequency <- tryCatch(
-    .detect_frequency(dates, .quiet = TRUE),
-    error = function(error) NA
-  )
+  step <- min(diff(sort(months)))
+  frequency <- c(`1` = 12, `3` = 4, `6` = 2, `12` = 1)[as.character(step)]
   target <- c(month = 12, quarter = 4, year = 1)[[period]]
-  if (!frequency %in% c(1, 2, 4, 12) || frequency <= target) {
+  if (is.na(frequency) || frequency <= target) {
     return(as.Date(character()))
   }
 

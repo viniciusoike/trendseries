@@ -742,7 +742,8 @@ ts_to_df <- function(x, date_col = NULL, value_col = NULL) {
 .detect_frequency <- function(
   dates,
   .quiet = FALSE,
-  call = rlang::caller_env()
+  call = rlang::caller_env(),
+  hint = "Supply {.arg frequency}."
 ) {
   if (length(dates) < 2) {
     cli::cli_abort("Need at least 2 observations to detect frequency")
@@ -781,7 +782,7 @@ ts_to_df <- function(x, date_col = NULL, value_col = NULL) {
       cli::cli_abort(
         c(
           "Cannot identify the frequency from a single spacing of {common_diff} days.",
-          "i" = "Supply {.arg frequency}."
+          "i" = hint
         ),
         call = call
       )
