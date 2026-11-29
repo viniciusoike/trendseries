@@ -19,6 +19,7 @@ This submission updates the CRAN version, 1.7.0.
 
 - Local macOS, R 4.5.1
 - GitHub Actions: Windows (R release), Ubuntu (R release and devel)
+- win-builder: Windows, R-devel (2026-11-17 r90926 ucrt)
 
 ## R CMD check results
 
@@ -26,7 +27,7 @@ This submission updates the CRAN version, 1.7.0.
 
 The note flags URLs hosted on `tfl.gov.uk`, `cepea.org.br`, `bcb.gov.br`,
 and `r-universe.dev` as "(possibly) invalid" because these sites return
-HTTP 403 to automated clients. The `tfl.gov.uk` and `cepea.org.br` URLs
+HTTP 403 to automated clients or drop their connections. The `tfl.gov.uk` and `cepea.org.br` URLs
 were noted in the 1.7.0 submission. The `bcb.gov.br` URLs point to the
 Central Bank of Brazil's time-series system (SGS) metadata pages and series
 search, which cite the sources of several bundled datasets. The

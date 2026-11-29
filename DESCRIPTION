@@ -9,7 +9,7 @@ Description: Provides a unified interface to extract trends, cycles, and
     year-to-date aggregations are also available, including the compounded
     accumulation of rates of change. Helpers prepare series for analysis by
     interpolating missing values, aggregating to lower calendar frequencies,
-    and rebasing to an index.
+    and rescaling to a base period.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Language: en-US
