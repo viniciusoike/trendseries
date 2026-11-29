@@ -21,6 +21,7 @@ augment_rolling(
   align = "right",
   percent = FALSE,
   na_rm = FALSE,
+  change = c("ratio", "log", "difference"),
   suffix = NULL,
   .quiet = FALSE
 )
@@ -54,8 +55,8 @@ augment_rolling(
   Character vector of rolling statistics. Options: `"sum"` (rolling
   total of flows), `"chain"` (compound accumulation of rates,
   `prod(1 + r) - 1`), `"change"` (change of a level over `window`
-  periods, `x[t] / x[t - window] - 1`), `"mean"`, `"sd"`, `"min"`,
-  `"max"`. Default is `"sum"`.
+  periods, `x[t] / x[t - window] - 1` by default; see `change`),
+  `"mean"`, `"sd"`, `"min"`, `"max"`. Default is `"sum"`.
 
 - window:
 
@@ -87,7 +88,8 @@ augment_rolling(
   if `FALSE` (default), rates are assumed to be decimals (0.005 for
   0.5%). If `TRUE`, rates are assumed to be percentages (0.5 for 0.5%)
   and the result is returned in percent. For `"change"`, `TRUE` returns
-  the change in percent instead of as a decimal.
+  the change in percent instead of as a decimal, except for
+  `change = "difference"`.
 
 - na_rm:
 
@@ -98,6 +100,18 @@ augment_rolling(
   weights are renormalized under `na_rm = TRUE`; boundary padding is
   kept. `"change"` ignores it: a missing value at either end yields
   `NA`.
+
+- change:
+
+  How `"change"` compares each value with the one `window` periods
+  earlier. `"ratio"` (default) gives the relative change,
+  `x[t] / x[t - window] - 1`. `"log"` gives the log change,
+  `log(x[t]) - log(x[t - window])`, which adds up over consecutive
+  periods; zero and negative values yield `NA` with a warning.
+  `"difference"` gives `x[t] - x[t - window]` in the units of the
+  series, the usual choice for a series already in percent, such as an
+  interest rate or an unemployment rate; `percent` is ignored. Only read
+  by `stats = "change"`.
 
 - suffix:
 

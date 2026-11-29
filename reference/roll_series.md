@@ -18,6 +18,7 @@ roll_series(
   align = "right",
   percent = FALSE,
   na_rm = FALSE,
+  change = c("ratio", "log", "difference"),
   .quiet = FALSE
 )
 ```
@@ -34,8 +35,8 @@ roll_series(
   Character vector of rolling statistics. Options: `"sum"` (rolling
   total of flows), `"chain"` (compound accumulation of rates,
   `prod(1 + r) - 1`), `"change"` (change of a level over `window`
-  periods, `x[t] / x[t - window] - 1`), `"mean"`, `"sd"`, `"min"`,
-  `"max"`. Default is `"sum"`.
+  periods, `x[t] / x[t - window] - 1` by default; see `change`),
+  `"mean"`, `"sd"`, `"min"`, `"max"`. Default is `"sum"`.
 
 - window:
 
@@ -63,7 +64,8 @@ roll_series(
   if `FALSE` (default), rates are assumed to be decimals (0.005 for
   0.5%). If `TRUE`, rates are assumed to be percentages (0.5 for 0.5%)
   and the result is returned in percent. For `"change"`, `TRUE` returns
-  the change in percent instead of as a decimal.
+  the change in percent instead of as a decimal, except for
+  `change = "difference"`.
 
 - na_rm:
 
@@ -74,6 +76,18 @@ roll_series(
   weights are renormalized under `na_rm = TRUE`; boundary padding is
   kept. `"change"` ignores it: a missing value at either end yields
   `NA`.
+
+- change:
+
+  How `"change"` compares each value with the one `window` periods
+  earlier. `"ratio"` (default) gives the relative change,
+  `x[t] / x[t - window] - 1`. `"log"` gives the log change,
+  `log(x[t]) - log(x[t - window])`, which adds up over consecutive
+  periods; zero and negative values yield `NA` with a warning.
+  `"difference"` gives `x[t] - x[t - window]` in the units of the
+  series, the usual choice for a series already in percent, such as an
+  interest rate or an unemployment rate; `percent` is ignored. Only read
+  by `stats = "change"`.
 
 - .quiet:
 
@@ -95,10 +109,12 @@ summing is only an approximation; the correct accumulation compounds the
 rates: \$\$(1 + r_1)(1 + r_2)\cdots(1 + r_k) - 1\$\$
 
 `stats = "change"` goes the other way, from a level (an index, a price,
-real income) to its rate of change over `window` periods. Chaining the
-one-period changes over `k` periods gives back the `k`-period change.
-The lag counts periods on the calendar grid for monthly, quarterly and
-annual series, and observations for daily and weekly series.
+real income) to its rate of change over `window` periods. With the
+default `change = "ratio"`, chaining the one-period changes over `k`
+periods gives back the `k`-period change; with `"log"` or
+`"difference"`, summing them does. The lag counts periods on the
+calendar grid for monthly, quarterly and annual series, and observations
+for daily and weekly series.
 
 Note that a rolling sum is proportional to the simple moving average
 available through
@@ -483,6 +499,82 @@ roll_series(ibc_ts, "change", window = 12, percent = TRUE)
 #> 2023   2.64178496   1.71351965
 #> 2024   3.71776687   2.41291426
 #> 2025   1.09791533   3.07032623
+
+# 12-month log change of the index, in percent
+roll_series(ibc_ts, "change", window = 12, change = "log", percent = TRUE)
+#> Computing 12-period log change
+#>               Jan          Feb          Mar          Apr          May
+#> 2003           NA           NA           NA           NA           NA
+#> 2004   2.49845056   0.79257113   7.95958963   4.94030848   5.55815451
+#> 2005   4.88669102   4.47486885   3.02882491   4.54347472   4.45638454
+#> 2006   4.74422223   3.58263361   3.13044455   0.23152236   5.55227027
+#> 2007   5.58212814   5.00236506   4.92624308   6.59855191   5.56833435
+#> 2008   5.97691269   7.29745683   3.05640220   7.35819368   3.97291912
+#> 2009  -5.61860781  -5.61020414  -0.91895002  -5.05783115  -3.56524954
+#> 2010   8.81160585  10.18111493  11.53639847  10.60726142   9.28979415
+#> 2011   5.30457987   6.50224251   1.03711201   2.18121341   4.80086123
+#> 2012   0.50758722  -0.61229256   0.97097600  -0.02523734   0.92264866
+#> 2013   4.38915183   0.58002086   1.12919564   6.86847045   1.69311730
+#> 2014   2.40829442   5.28717006   0.68579444  -1.41154525   0.07862230
+#> 2015  -2.64788291  -4.81830820   0.35601952  -3.71448845  -5.24405663
+#> 2016  -7.72914257  -4.38293985  -6.35510139  -4.70759522  -4.74891774
+#> 2017   0.27962543  -1.08677214   1.13792733  -1.62664566   1.84145592
+#> 2018   2.57326777   0.32854323  -0.23877595   3.90775024  -2.57128527
+#> 2019   1.07930821   3.16589958  -1.79732138   0.53426126   5.40479616
+#> 2020   0.32409934   0.41520905  -1.83123505 -15.35293995 -14.44644760
+#> 2021  -1.90768744  -0.08131265   5.92946734  15.13331193  13.07668720
+#> 2022  -0.10437519   1.78135681   3.42267467   2.94070921   3.79263974
+#> 2023   3.67640223   3.15370948   5.69234724   3.73773115   2.99009601
+#> 2024   4.17388613   3.51072233  -0.98815040   4.96558218   1.86748916
+#> 2025   3.53097548   4.57044843   4.04396806   3.06935144   3.68008254
+#>               Jun          Jul          Aug          Sep          Oct
+#> 2003           NA           NA           NA           NA           NA
+#> 2004   8.19531839   7.85473715   8.66046320   5.97977741   3.58385942
+#> 2005   4.11526317   1.49412711   3.98453874   1.58104336   2.21485155
+#> 2006   2.57145729   5.37847084   5.00618511   4.63322045   6.93937827
+#> 2007   6.73878871   6.83440606   6.38978276   5.86780738   7.92355942
+#> 2008   6.49450823   6.57014181   3.66638680   7.32242243   2.76925567
+#> 2009  -3.88476472  -3.80535696  -2.39657614  -2.12800377  -0.23532048
+#> 2010   8.01209479   7.47640034   7.97120338   7.17135810   5.03652451
+#> 2011   4.07461636   2.47964324   4.12562152   2.01963132   1.91233773
+#> 2012   0.37216564   1.54780685   1.61457962  -0.49858153   3.92836431
+#> 2013   1.80896727   3.11580954   1.25956512   3.92726698   2.80155836
+#> 2014  -2.79349270  -1.50840093  -2.35585499   0.57770112  -1.45870547
+#> 2015  -1.66273361  -4.66999819  -5.29931693  -7.02575919  -6.68989089
+#> 2016  -2.56900202  -4.70750727  -2.00666720  -3.12574253  -5.35290390
+#> 2017  -0.05813058   1.31474930   1.58320368   0.72832087   2.57331611
+#> 2018   1.51496486   1.98824673   2.30312597   0.71968756   2.81698187
+#> 2019  -1.31780198   1.56784519  -0.69868863   1.86393017   2.21933606
+#> 2020  -5.97219738  -4.56665772  -4.45587883  -0.73318999  -2.13754560
+#> 2021   8.06632664   4.39691997   4.31940019   1.24818763  -1.40885639
+#> 2022   2.96067437   4.14451930   5.28544916   4.14880149   3.78893355
+#> 2023   2.95318441   1.30798997   1.45386766   0.61756799   1.77267077
+#> 2024   3.39360559   5.71491346   3.72420062   5.11679266   6.87109809
+#> 2025   1.56108879   1.51070451   0.37388909   2.25094160   0.86719850
+#>               Nov          Dec
+#> 2003           NA           NA
+#> 2004   7.21946932   7.55412970
+#> 2005   1.93959085   3.37232506
+#> 2006   6.02445622   4.44181898
+#> 2007   5.89639861   5.13223752
+#> 2008  -1.03447000  -2.92449491
+#> 2009   3.96453382   8.33025590
+#> 2010   7.47299448   5.61076058
+#> 2011   1.55533089   1.84494616
+#> 2012   1.59829224   0.20387761
+#> 2013   2.49061676   4.38594844
+#> 2014  -1.96060163  -0.20292246
+#> 2015  -6.28867239  -6.22707919
+#> 2016  -2.72580476  -2.06349048
+#> 2017   2.14014962   1.76848368
+#> 2018   1.93535457   0.52395632
+#> 2019   0.91779416   0.86669406
+#> 2020  -0.65351045   1.11151449
+#> 2021   1.32028743   1.84097904
+#> 2022   1.28566863   0.67485686
+#> 2023   2.60749247   1.69900448
+#> 2024   3.65032441   2.38426345
+#> 2025   1.09193199   3.02413482
 
 # Several statistics and windows at once
 roll_series(prod_ts, stats = c("sum", "sd"), window = c(3, 12))

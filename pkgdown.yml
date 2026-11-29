@@ -8,8 +8,9 @@ articles:
   articles/econometric-filters: econometric-filters.html
   articles/methods: methods.html
   articles/moving-averages: moving-averages.html
+  articles/prepare-series: prepare-series.html
   trendseries: trendseries.html
-last_built: 2026-11-10T10:56Z
+last_built: 2026-11-29T03:09Z
 urls:
   reference: https://viniciusoike.github.io/trendseries/reference
   article: https://viniciusoike.github.io/trendseries/articles

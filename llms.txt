@@ -173,6 +173,9 @@ The vignettes below cover each function in detail.
 - [Introduction to
   trendseries](https://viniciusoike.github.io/trendseries/articles/trendseries.html)
 
+- [Preparing series for
+  analysis](https://viniciusoike.github.io/trendseries/articles/prepare-series.html)
+
 - [Augmenting
   Trends](https://viniciusoike.github.io/trendseries/articles/augment-trends.html)
 
@@ -371,6 +374,8 @@ Bundled economic time series for examples and testing.
 
 ### Articles
 
+- [Preparing series for
+  analysis](https://viniciusoike.github.io/trendseries/articles/prepare-series.md):
 - [Trend Extraction
   Methods](https://viniciusoike.github.io/trendseries/articles/methods.md):
 - [Augmenting

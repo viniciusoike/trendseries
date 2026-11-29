@@ -7,6 +7,8 @@
 
 ### Articles
 
+- [Preparing series for
+  analysis](https://viniciusoike.github.io/trendseries/articles/prepare-series.md):
 - [Trend Extraction
   Methods](https://viniciusoike.github.io/trendseries/articles/methods.md):
 - [Augmenting

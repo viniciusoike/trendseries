@@ -2,6 +2,13 @@
 
 ## trendseries 1.8.0
 
+- Added `change = c("ratio", "log", "difference")` to
+  [`augment_rolling()`](https://viniciusoike.github.io/trendseries/reference/augment_rolling.md)
+  and
+  [`roll_series()`](https://viniciusoike.github.io/trendseries/reference/roll_series.md),
+  so `stats = "change"` can return log changes or plain differences
+  besides the default ratio.
+
 - New
   [`aggregate_series()`](https://viniciusoike.github.io/trendseries/reference/aggregate_series.md)
   summarises daily, weekly, or monthly series into calendar months,
