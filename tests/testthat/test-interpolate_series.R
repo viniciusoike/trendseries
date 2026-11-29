@@ -226,7 +226,7 @@ test_that("the automatic maximum gap is enforced", {
   expect_equal(which(is.na(result$value)), integer())
 })
 
-test_that("duplicate periods and insufficient observations are rejected", {
+test_that("duplicate periods are rejected and sparse series are left unfilled", {
   duplicates <- data.frame(
     date = as.Date(c("2020-01-01", "2020-01-31", "2020-02-01")),
     value = 1:3
@@ -238,9 +238,9 @@ test_that("duplicate periods and insufficient observations are rejected", {
     interpolate_series(duplicates, frequency = 12, method = "linear")
   )
   expect_snapshot(
-    error = TRUE,
-    interpolate_series(sparse, frequency = 12, method = "linear")
+    result <- interpolate_series(sparse, frequency = 12, method = "linear")
   )
+  expect_equal(result$value, c(NA, 1, NA))
 })
 
 test_that("imputation flag conflicts are rejected", {
@@ -369,4 +369,112 @@ test_that("frequency detection requires groups to agree", {
     interpolate_series(agree, group_cols = "id", method = "linear"),
     "frequency 12"
   )
+})
+
+test_that("grouped tibbles are interpolated once tsibble is loaded", {
+  skip_if_not_installed("tsibble")
+  skip_if_not_installed("dplyr")
+  loadNamespace("tsibble")
+  data <- data.frame(
+    g = rep(c("a", "b"), each = 3),
+    date = rep(as.Date(c("2024-01-01", "2024-02-01", "2024-04-01")), 2),
+    value = c(1, 2, 4, 10, 20, 40)
+  )
+
+  result <- interpolate_series(
+    dplyr::group_by(data, g),
+    group_cols = "g",
+    frequency = 12,
+    method = "linear"
+  )
+
+  expect_equal(nrow(result), 8)
+  expect_equal(result$value, c(1, 2, 3, 4, 10, 20, 30, 40))
+})
+
+test_that("two observations with an unrecognised spacing ask for frequency", {
+  data <- data.frame(
+    date = as.Date(c("2024-01-01", "2024-03-01")),
+    value = c(1, 3)
+  )
+
+  expect_error(
+    interpolate_series(data, method = "linear"),
+    class = "rlang_error",
+    regexp = "frequency"
+  )
+  result <- interpolate_series(data, frequency = 12, method = "linear")
+  expect_equal(result$value, c(1, 2, 3))
+})
+
+test_that("a thin group is returned unfilled with one warning", {
+  data <- data.frame(
+    g = c("A", "A", "B", "C", "C", "C"),
+    date = as.Date(c(
+      "2024-01-01",
+      "2024-03-01",
+      "2024-04-01",
+      "2024-01-01",
+      "2024-02-01",
+      "2024-04-01"
+    )),
+    value = c(1, 3, 5, 10, 20, 40),
+    other = c(1, 3, 5, NA, NA, NA)
+  )
+
+  expect_warning(
+    result <- interpolate_series(
+      data,
+      value_col = c("value", "other"),
+      group_cols = "g",
+      frequency = 12,
+      method = "linear",
+      imputed_col = TRUE
+    ),
+    regexp = "g=B.*g=C"
+  )
+
+  expect_equal(result$g, c("A", "A", "A", "B", "C", "C", "C", "C"))
+  expect_equal(result$value, c(1, 2, 3, 5, 10, 20, 30, 40))
+  expect_equal(result$other, c(1, 2, 3, 5, NA, NA, NA, NA))
+  expect_equal(result$imputed_value, c(F, T, F, F, F, F, T, F))
+  expect_equal(result$imputed_other, c(F, T, F, F, F, F, F, F))
+})
+
+test_that("auto falls back to linear when the Kalman state variances are zero", {
+  data <- data.frame(
+    date = seq(as.Date("2020-01-01"), by = "month", length.out = 10),
+    value = c(100, 101, NA, 103, 150, NA, NA, 152, 153, 154)
+  )
+
+  expect_message(
+    auto <- interpolate_series(data, frequency = 12, method = "auto"),
+    "linear"
+  )
+  expect_equal(auto$value[c(3, 6, 7)], c(102, 150 + 2 / 3, 150 + 4 / 3))
+
+  expect_warning(
+    kalman <- interpolate_series(data, frequency = 12, method = "kalman"),
+    "variances"
+  )
+  expect_gt(kalman$value[3], 110)
+  expect_no_warning(
+    interpolate_series(data, frequency = 12, method = "kalman", .quiet = TRUE)
+  )
+})
+
+test_that("auto keeps the Kalman fill on a seasonal series", {
+  values <- as.numeric(datasets::AirPassengers)
+  gaps <- c(30, 31, 80)
+  values[gaps] <- NA
+  data <- data.frame(
+    date = seq(as.Date("1949-01-01"), by = "month", length.out = 144),
+    value = values
+  )
+
+  expect_no_message(
+    auto <- interpolate_series(data, frequency = 12, method = "auto")
+  )
+  kalman <- interpolate_series(data, frequency = 12, method = "kalman")
+  expect_equal(auto$value, kalman$value)
 })

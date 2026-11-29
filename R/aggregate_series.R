@@ -34,7 +34,10 @@
 #' periods with at least one observation are returned.
 #'
 #' Periods at the start and end of a series may be partly observed, and their
-#' sums and means then cover fewer observations than complete periods. With
+#' sums and means then cover fewer observations than complete periods. For
+#' monthly, quarterly, or semi-annual input, `"sum"` and `"mean"` warn
+#' when a period lacks an observation between the first and last date of its
+#' series, such as a missing month inside a quarter. With
 #' `summary = "last"`, the value is the last observation in the period, which
 #' for trading data may fall before the last calendar day. A weekly
 #' observation is assigned whole to the period containing its date, so a week
@@ -109,6 +112,13 @@ aggregate_series <- function(
     )
   })
 
+  if (summary %in% c("sum", "mean")) {
+    incomplete <- lapply(group_indices, function(indices) {
+      .incomplete_periods(data[[date_col]][indices], period)
+    })
+    .warn_incomplete_periods(incomplete, period, summary)
+  }
+
   result <- do.call(rbind, unname(pieces))
   if (nrow(data) > 1 && nrow(result) == nrow(data)) {
     cli::cli_warn(c(
@@ -146,6 +156,68 @@ aggregate_series <- function(
     )
   }
   return(result)
+}
+
+# Target periods missing an input period between the first and last date.
+# Only regular calendar inputs (monthly to annual) imply a fixed count per
+# period; weekly and daily calendars vary, so they are not checked.
+.incomplete_periods <- function(dates, period) {
+  if (length(dates) < 2) {
+    return(as.Date(character()))
+  }
+  frequency <- tryCatch(
+    .detect_frequency(dates, .quiet = TRUE),
+    error = function(error) NA
+  )
+  target <- c(month = 12, quarter = 4, year = 1)[[period]]
+  if (!frequency %in% c(1, 2, 4, 12) || frequency <= target) {
+    return(as.Date(character()))
+  }
+
+  slots <- .interpolation_periods(dates, frequency)
+  expected <- seq(min(slots), max(slots), by = .interpolation_unit(frequency))
+  missing <- expected[!expected %in% slots]
+  return(unique(lubridate::floor_date(missing, unit = period)))
+}
+
+.warn_incomplete_periods <- function(
+  incomplete,
+  period,
+  summary,
+  call = rlang::caller_env()
+) {
+  labels <- names(incomplete)
+  if (is.null(labels)) {
+    labels <- rep("", length(incomplete))
+  } else {
+    labels <- paste0(labels, ": ")
+  }
+  has_gaps <- lengths(incomplete) > 0
+  entries <- unlist(
+    Map(
+      function(label, dates) paste0(label, format(dates)),
+      labels[has_gaps],
+      incomplete[has_gaps]
+    ),
+    use.names = FALSE
+  )
+  n <- length(entries)
+  if (n == 0) {
+    return(invisible(NULL))
+  }
+
+  shown <- .format_periods(entries)
+  more <- .more_periods(entries)
+  cli::cli_warn(
+    c(
+      "Found {n} {period}{cli::qty(n)}{?s} with missing observations inside the series span.",
+      "x" = "Incomplete: {shown}{more}.",
+      "i" = "The {summary} of {cli::qty(n)}{?this/each such} {period} covers fewer observations than a complete {period}.",
+      "i" = "Fill the gaps with {.fn interpolate_series} before aggregating."
+    ),
+    call = call
+  )
+  return(invisible(NULL))
 }
 
 # A grouping column that is also the date or a value would be overwritten in

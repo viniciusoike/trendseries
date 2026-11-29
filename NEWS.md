@@ -2,11 +2,15 @@
 
 - Added `change = c("ratio", "log", "difference")` to `augment_rolling()` and `roll_series()`, so `stats = "change"` can return log changes or plain differences besides the default ratio.
 
-- New `aggregate_series()` summarises daily, weekly, or monthly series into calendar months, quarters, or years (`period`) with `last`, `first`, `mean`, `sum`, `max`, or `min`, separately for each group (#32).
+- New `aggregate_series()` summarises daily, weekly, or monthly series into calendar months, quarters, or years (`period`) with `last`, `first`, `mean`, `sum`, `max`, or `min`, separately for each group (#32). With `summary = "sum"` or `"mean"`, it warns about periods that miss a month, quarter, or half-year inside the series span and lists them by group (#50). Partly observed edge periods do not warn.
 
-- New `interpolate_series()` completes omitted periods before filling interior missing values with Kalman, linear, or spline interpolation. It supports grouped data, multiple value columns, a conservative maximum-gap safeguard, and optional imputation flags. When the Kalman model does not converge, the function keeps its estimates and warns; `method = "auto"` falls back to linear interpolation only when the model cannot be estimated.
+- New `interpolate_series()` completes omitted periods before filling interior missing values with Kalman, linear, or spline interpolation. It supports grouped data, multiple value columns, a maximum-gap safeguard, and optional imputation flags. When the Kalman model does not converge, the function keeps its estimates and warns. `method = "auto"` falls back to linear interpolation, with a message, when the model cannot be estimated or its level and slope variances are both zero, because such a fit can place a fill far outside its neighbours (#49). `method = "kalman"` keeps that fit and warns. A value column with fewer than two observed values in a group is returned unfilled with one warning instead of stopping the whole call (#48).
 
 - Fixed `index_series()` failing on grouped tibbles. Its errors now name `index_series()` instead of an internal helper.
+
+- Fixed `interpolate_series()`, `augment_trends()`, `detrend_series()`, `decompose_series()`, `deseason_series()`, and `augment_rolling()` failing on grouped tibbles once tsibble is loaded (#46).
+
+- Frequency detection now asks for `frequency` when two dates have a spacing that matches no standard frequency, instead of failing with `missing value where TRUE/FALSE needed` (#47).
 
 # trendseries 1.7.0
 

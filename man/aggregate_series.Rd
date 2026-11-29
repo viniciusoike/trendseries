@@ -56,7 +56,10 @@ Each period is dated by its first day, so January 2024 is dated
 periods with at least one observation are returned.
 
 Periods at the start and end of a series may be partly observed, and their
-sums and means then cover fewer observations than complete periods. With
+sums and means then cover fewer observations than complete periods. For
+monthly, quarterly, or semi-annual input, \code{"sum"} and \code{"mean"} warn
+when a period lacks an observation between the first and last date of its
+series, such as a missing month inside a quarter. With
 \code{summary = "last"}, the value is the last observation in the period, which
 for trading data may fall before the last calendar day. A weekly
 observation is assigned whole to the period containing its date, so a week

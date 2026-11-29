@@ -982,3 +982,17 @@ test_that("change warns when no change statistic is requested", {
   )
   expect_no_warning(roll_series(x, "sum", window = 12, .quiet = TRUE))
 })
+
+test_that("1.7.0 positional calls still work", {
+  result <- roll_series(
+    ts(1:3, frequency = 12),
+    "change",
+    1,
+    "right",
+    FALSE,
+    FALSE,
+    TRUE
+  )
+
+  expect_equal(as.numeric(result), c(NA, 1, 0.5))
+})

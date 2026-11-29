@@ -8,7 +8,7 @@
 #'
 #' Leading and trailing missing values are not extrapolated. By default, a
 #' Kalman smoother is attempted first and linear interpolation is used if the
-#' state-space model cannot be estimated.
+#' state-space model cannot be estimated or has no level or slope noise.
 #'
 #' @param data A `data.frame`, `tibble`, or `data.table`.
 #' @param date_col Name of the date column. It must have class `Date`.
@@ -18,20 +18,24 @@
 #'   52, and 365. When `NULL`, the frequency is inferred from the dates.
 #' @param method Interpolation method. One of `"auto"`, `"kalman"`,
 #'   `"linear"`, or `"spline"`. `"auto"` tries a structural time-series
-#'   Kalman smoother and falls back to linear interpolation if the model
-#'   cannot be estimated; `"kalman"` errors instead. Both keep the Kalman
-#'   estimates, with a warning, when the model fit does not converge.
+#'   Kalman smoother and falls back to linear interpolation, with a message,
+#'   when the model cannot be estimated or its level and slope variances are
+#'   both zero. `"kalman"` errors in the first case and warns in the second.
+#'   Both keep the Kalman estimates, with a warning, when the model fit does
+#'   not converge.
 #' @param max_gap Maximum consecutive missing periods to interpolate. `NULL`
 #'   uses `floor(0.75 * n)`, where `n` is the span from the first through the
 #'   last observed value. Use `Inf` to remove the limit.
 #' @param imputed_col If `TRUE`, add one logical column per value column named
 #'   `imputed_{value_col}`. A flag is true only where a value was filled.
 #' @param .quiet If `TRUE`, suppress fallback, non-convergence,
-#'   date-normalization, and high missingness warnings.
+#'   date-normalization, and high missingness warnings and messages.
 #'
 #' @return A tibble on a complete date grid. Value columns are interpolated in
-#'   place; leading and trailing missing values remain `NA`. Rows are ordered
-#'   by group and date.
+#'   place; leading and trailing missing values remain `NA`. A value column
+#'   with fewer than two observed values in a group is returned on the grid
+#'   without filling, and a warning names it. Rows are ordered by group and
+#'   date.
 #'
 #' @details
 #' The Kalman method estimates a basic structural model with [stats::StructTS()]
@@ -86,7 +90,7 @@ interpolate_series <- function(
     .quiet = .quiet
   )
 
-  data <- tibble::as_tibble(data)
+  data <- .as_plain_tibble(data)
   method <- match.arg(method, c("auto", "kalman", "linear", "spline"))
 
   if (is.null(group_cols)) {
@@ -112,6 +116,7 @@ interpolate_series <- function(
   }
   .validate_interpolation_frequency(frequency)
 
+  unfilled <- character()
   results <- lapply(data_split, function(group_data) {
     result <- .complete_interpolation_grid(
       data = group_data,
@@ -134,6 +139,9 @@ interpolate_series <- function(
         .quiet = .quiet
       )
       result[[column]] <- filled$value
+      if (filled$unfilled) {
+        unfilled <<- c(unfilled, paste0(column, group_label))
+      }
 
       if (imputed_col) {
         result[[paste0("imputed_", column)]] <- filled$imputed
@@ -143,9 +151,28 @@ interpolate_series <- function(
     result
   })
 
+  .warn_unfilled_series(unfilled)
+
   result <- do.call(rbind, results)
   rownames(result) <- NULL
   tibble::as_tibble(result)
+}
+
+# One warning for every value column, per group, too sparse to interpolate.
+.warn_unfilled_series <- function(unfilled, call = rlang::caller_env()) {
+  if (length(unfilled) == 0) {
+    return(invisible(NULL))
+  }
+  shown <- .format_periods(unfilled)
+  more <- .more_periods(unfilled)
+  cli::cli_warn(
+    c(
+      "Left {length(unfilled)} series unfilled because {?it has/they have} fewer than two observed values.",
+      "x" = "Unfilled: {shown}{more}."
+    ),
+    call = call
+  )
+  return(invisible(NULL))
 }
 
 .split_interpolation_groups <- function(data, group_cols) {
@@ -381,7 +408,13 @@ interpolate_series <- function(
     )
   }
 
-  detected <- vapply(dates, .detect_frequency, numeric(1), .quiet = TRUE)
+  detected <- vapply(
+    dates,
+    .detect_frequency,
+    numeric(1),
+    .quiet = TRUE,
+    call = call
+  )
   # Business-day (252) and calendar-day (365) detections count as daily.
   daily <- detected %in% c(252, 365)
   normalized <- unique(replace(detected, daily, 365))
@@ -473,18 +506,16 @@ interpolate_series <- function(
   .quiet
 ) {
   observed <- which(!is.na(x))
+  imputed <- rep(FALSE, length(x))
   if (length(observed) < 2) {
-    cli::cli_abort(
-      "Column {.val {value_col}}{group_label} needs at least two observed values."
-    )
+    return(list(value = x, imputed = imputed, unfilled = TRUE))
   }
 
   span <- seq.int(observed[1], observed[length(observed)])
   missing <- span[is.na(x[span])]
-  imputed <- rep(FALSE, length(x))
 
   if (length(missing) == 0) {
-    return(list(value = x, imputed = imputed))
+    return(list(value = x, imputed = imputed, unfilled = FALSE))
   }
 
   gap_limit <- if (is.null(max_gap)) floor(0.75 * length(span)) else max_gap
@@ -533,7 +564,21 @@ interpolate_series <- function(
         ))
       }
       y <- .linear_interpolation(y)
+    } else if (isTRUE(attr(kalman, "degenerate")) && method == "auto") {
+      if (!.quiet) {
+        cli::cli_inform(
+          "Kalman level and slope variances are zero for column {.val {value_col}}{group_label}; used linear interpolation."
+        )
+      }
+      y <- .linear_interpolation(y)
     } else {
+      if (isTRUE(attr(kalman, "degenerate")) && !.quiet) {
+        cli::cli_warn(c(
+          "Kalman level and slope variances are zero for column {.val {value_col}}{group_label}.",
+          "i" = "The fill follows one fixed trend line and can fall far from neighbouring values.",
+          "i" = "Consider {.code method = \"linear\"}."
+        ))
+      }
       if (!isTRUE(attr(kalman, "converged")) && !.quiet) {
         cli::cli_warn(
           "Kalman model did not converge for column {.val {value_col}}{group_label}; estimates may be unreliable."
@@ -545,7 +590,7 @@ interpolate_series <- function(
 
   x[span] <- y
   imputed[missing] <- !is.na(x[missing])
-  list(value = x, imputed = imputed)
+  list(value = x, imputed = imputed, unfilled = FALSE)
 }
 
 .linear_interpolation <- function(x) {
@@ -590,8 +635,14 @@ interpolate_series <- function(
     stop("KalmanSmooth returned invalid estimates.", call. = FALSE)
   }
 
+  # With no level or slope noise, the smoother fits one global trend line, so
+  # fills ignore the observations around each gap.
+  state_variances <- fit$coef[c("level", "slope")]
+  degenerate <- all(state_variances <= 1e-8 * stats::var(x, na.rm = TRUE))
+
   x[missing] <- estimates[missing]
   attr(x, "converged") <- fit$code == 0
+  attr(x, "degenerate") <- degenerate
   x
 }
 

@@ -323,7 +323,7 @@ decompose_series <- function(
   .validate_params_keys(params, methods, .quiet)
 
   # Convert to tibble for consistent handling
-  data <- tibble::as_tibble(data)
+  data <- .as_plain_tibble(data)
 
   # Dispatch
   call <- rlang::caller_env()

@@ -131,9 +131,9 @@ augment_rolling <- function(
   align = "right",
   percent = FALSE,
   na_rm = FALSE,
-  change = c("ratio", "log", "difference"),
   suffix = NULL,
-  .quiet = FALSE
+  .quiet = FALSE,
+  change = c("ratio", "log", "difference")
 ) {
   change <- rlang::arg_match(change)
 
@@ -174,7 +174,7 @@ augment_rolling <- function(
     }
   }
 
-  data <- tibble::as_tibble(data)
+  data <- .as_plain_tibble(data)
 
   # Several value columns: recurse once per column, using the column name as a
   # suffix so results are named roll_{stat}_{window}_{col}

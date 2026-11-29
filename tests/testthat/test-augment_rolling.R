@@ -901,3 +901,27 @@ test_that("log change applies to mixed stats and several value columns", {
   expect_equal(result$roll_change_2_b[3], 100 * log(60 / 50))
   expect_equal(result$roll_change_2_b[4], NA_real_)
 })
+
+test_that("1.7.0 positional calls still work", {
+  data <- data.frame(
+    date = seq(as.Date("2020-01-01"), by = "month", length.out = 3),
+    value = 1:3
+  )
+
+  result <- augment_rolling(
+    data,
+    "date",
+    "value",
+    NULL,
+    "change",
+    1,
+    12,
+    "right",
+    FALSE,
+    FALSE,
+    "x",
+    TRUE
+  )
+
+  expect_equal(result$roll_change_1_x, c(NA, 1, 0.5))
+})

@@ -230,7 +230,7 @@ augment_trends <- function(
     ))
     window <- window[1]
   }
-  data <- tibble::as_tibble(data)
+  data <- .as_plain_tibble(data)
   group_indices <- if (is.null(group_cols)) {
     list(seq_len(nrow(data)))
   } else {

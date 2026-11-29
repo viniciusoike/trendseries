@@ -11,8 +11,8 @@ roll_series(
   align = "right",
   percent = FALSE,
   na_rm = FALSE,
-  change = c("ratio", "log", "difference"),
-  .quiet = FALSE
+  .quiet = FALSE,
+  change = c("ratio", "log", "difference")
 )
 }
 \arguments{
@@ -54,6 +54,8 @@ window holding one value for \code{"sd"}. For even centered means, observed
 weights are renormalized under \code{na_rm = TRUE}; boundary padding is kept.
 \code{"change"} ignores it: a missing value at either end yields \code{NA}.}
 
+\item{.quiet}{If \code{TRUE}, suppress informational messages.}
+
 \item{change}{How \code{"change"} compares each value with the one \code{window}
 periods earlier. \code{"ratio"} (default) gives the relative change,
 \code{x[t] / x[t - window] - 1}. \code{"log"} gives the log change,
@@ -62,8 +64,6 @@ zero and negative values yield \code{NA} with a warning. \code{"difference"} giv
 \code{x[t] - x[t - window]} in the units of the series, the usual choice for a
 series already in percent, such as an interest rate or an unemployment
 rate; \code{percent} is ignored. Only read by \code{stats = "change"}.}
-
-\item{.quiet}{If \code{TRUE}, suppress informational messages.}
 }
 \value{
 If a single statistic and a single window are requested, a \code{ts}
