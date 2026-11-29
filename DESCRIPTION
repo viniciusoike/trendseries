@@ -7,7 +7,9 @@ Description: Provides a unified interface to extract trends, cycles, and
     established filters and smoothers from econometrics and signal extraction,
     with frequency-aware defaults for common economic frequencies. Rolling and
     year-to-date aggregations are also available, including the compounded
-    accumulation of rates of change.
+    accumulation of rates of change. Helpers prepare series for analysis by
+    interpolating missing values, aggregating to lower calendar frequencies,
+    and rescaling to a base period.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Language: en-US
