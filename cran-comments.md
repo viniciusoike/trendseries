@@ -1,19 +1,17 @@
-# trendseries 1.7.0
+# trendseries 1.8.0
 
-This submission updates the CRAN version, 1.4.0, and includes the changes
-from the unreleased 1.5.0, 1.6.0, and 1.6.1 versions.
+This submission updates the CRAN version, 1.7.0.
 
 ## Changes
 
-- Added `augment_rolling()` and `roll_series()` for rolling and year-to-date
-  aggregations, and `index_series()` for rebasing series to a base period.
-- `augment_trends()` and `detrend_series()` now accept tsibbles. `tsibble` is
-  listed in `Suggests` and used only when the input is a tsibble.
-- Changed the default HP `lambda` and the default `bk`/`cf` band to scale
-  with the series frequency. Monthly results differ from 1.4.0; NEWS.md
-  explains how to reproduce the earlier values.
-- Fixed several estimation bugs, including the `ucm` method and the
-  `bn_ar_order` argument.
+- Added `interpolate_series()`, which completes omitted periods and fills
+  interior missing values with Kalman, linear, or spline interpolation.
+- Added `aggregate_series()`, which summarises series into calendar months,
+  quarters, or years.
+- Added a `change` argument to `augment_rolling()` and `roll_series()` for log
+  changes and plain differences.
+- Fixed data-frame functions failing on grouped tibbles once `tsibble` is
+  loaded, and frequency detection failing on two observations.
 
 ## Test environments
 
@@ -24,11 +22,13 @@ from the unreleased 1.5.0, 1.6.0, and 1.6.1 versions.
 
 0 errors | 0 warnings | 1 note
 
-The note flags URLs hosted on `tfl.gov.uk` and `cepea.org.br` as
-"(possibly) invalid" because both sites return HTTP 403 to automated
-clients. The URLs are valid and resolve in a browser; they cite the
-original sources of the bundled `transit_london_*` and `coffee_*`
-datasets, and no alternative canonical URL exists for them.
+The note flags URLs hosted on `tfl.gov.uk`, `cepea.org.br`, `bcb.gov.br`,
+and `r-universe.dev` as "(possibly) invalid" because these sites return
+HTTP 403 to automated clients. The URLs are valid and resolve in a browser.
+Most cite the original sources of bundled datasets (`transit_london_*`,
+`coffee_*`, `vehicles`, `oil_derivatives`), and no alternative canonical URL
+exists for them. The `r-universe.dev` link in the README points to the
+package's development builds.
 
 ## Reverse dependencies
 
