@@ -188,7 +188,7 @@ detrend_series <- function(
     )
   }
 
-  data <- tibble::as_tibble(data)
+  data <- .as_plain_tibble(data)
 
   # Detrend each value column in turn. With several columns, the column name
   # is appended as a suffix (detrend_{method}_{col}), mirroring augment_trends().

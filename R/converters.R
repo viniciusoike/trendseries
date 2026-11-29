@@ -739,7 +739,12 @@ ts_to_df <- function(x, date_col = NULL, value_col = NULL) {
 
 #' Detect frequency from date vector
 #' @noRd
-.detect_frequency <- function(dates, .quiet = FALSE) {
+.detect_frequency <- function(
+  dates,
+  .quiet = FALSE,
+  call = rlang::caller_env(),
+  hint = "Supply {.arg frequency}."
+) {
   if (length(dates) < 2) {
     cli::cli_abort("Need at least 2 observations to detect frequency")
   }
@@ -771,6 +776,18 @@ ts_to_df <- function(x, date_col = NULL, value_col = NULL) {
   } else if (common_diff >= 1 && common_diff <= 3) {
     252 # Daily (approximately 1-3 days, accounting for weekends)
   } else {
+    # One spacing that matches no standard frequency is not enough to tell
+    # the cadence apart from a gap.
+    if (length(diffs) < 2) {
+      cli::cli_abort(
+        c(
+          "Cannot identify the frequency from a single spacing of {common_diff} days.",
+          "i" = hint
+        ),
+        call = call
+      )
+    }
+
     # Try to infer from number of observations per year
     date_range <- as.numeric(max(dates) - min(dates))
     years_span <- date_range / 365.25

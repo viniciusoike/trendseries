@@ -199,3 +199,90 @@ test_that("grouping columns cannot double as date or value columns", {
     )
   })
 })
+
+monthly_without_july <- function() {
+  data <- data.frame(
+    date = seq(as.Date("2020-02-01"), by = "month", length.out = 12),
+    value = 1
+  )
+  data[format(data$date, "%m") != "07", ]
+}
+
+test_that("sums and means warn about interior incomplete periods", {
+  data <- monthly_without_july()
+
+  for (summary in c("sum", "mean")) {
+    expect_warning(
+      result <- aggregate_series(data, period = "quarter", summary = summary),
+      "2020-07-01"
+    )
+  }
+  expect_warning(
+    sums <- aggregate_series(data, period = "quarter", summary = "sum"),
+    "interpolate_series"
+  )
+  expect_equal(sums$value, c(2, 3, 2, 3, 1))
+})
+
+test_that("edge periods and order statistics do not warn", {
+  complete <- data.frame(
+    date = seq(as.Date("2020-02-01"), by = "month", length.out = 12),
+    value = 1
+  )
+  expect_no_warning(
+    aggregate_series(complete, period = "quarter", summary = "sum")
+  )
+
+  data <- monthly_without_july()
+  for (summary in c("last", "first", "max", "min")) {
+    expect_no_warning(
+      aggregate_series(data, period = "quarter", summary = summary)
+    )
+  }
+})
+
+test_that("the incomplete-period warning names groups and is raised once", {
+  complete <- data.frame(
+    date = seq(as.Date("2020-01-01"), by = "month", length.out = 12),
+    value = 1
+  )
+  data <- rbind(
+    cbind(id = "a", complete),
+    cbind(id = "b", complete[-5, ]),
+    cbind(id = "c", complete[-c(2, 11), ])
+  )
+
+  warnings <- character()
+  withCallingHandlers(
+    aggregate_series(
+      data,
+      group_cols = "id",
+      period = "quarter",
+      summary = "sum"
+    ),
+    warning = function(w) {
+      warnings <<- c(warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  expect_length(warnings, 1)
+  expect_match(warnings, "b: 2020-04-01")
+  expect_match(warnings, "c: 2020-01-01")
+  expect_match(warnings, "c: 2020-10-01")
+  expect_no_match(warnings, "a: ")
+})
+
+test_that("a monthly series with alternating gaps still warns", {
+  data <- data.frame(
+    date = seq(as.Date("2020-01-01"), by = "month", length.out = 12),
+    value = 1
+  )
+  data <- data[!format(data$date, "%m") %in% c("02", "04", "06", "08", "10"), ]
+
+  expect_warning(
+    sums <- aggregate_series(data, period = "quarter", summary = "sum"),
+    "2020-04-01"
+  )
+  expect_equal(sums$value, c(2, 1, 2, 2))
+})

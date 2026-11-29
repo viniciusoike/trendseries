@@ -93,7 +93,11 @@ index_series <- function(
         "Need at least two dated observations to detect frequency for {label}."
       )
     }
-    frequency <- .detect_frequency(group_data[[date_col]], .quiet = .quiet)
+    frequency <- .detect_frequency(
+      group_data[[date_col]],
+      .quiet = .quiet,
+      hint = "Add observations so the spacing between dates shows the frequency."
+    )
     period <- .resolve_base_period(group_base_period, frequency)
     .check_index_period_coverage(
       data,

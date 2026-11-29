@@ -73,7 +73,7 @@
 .via_tsibble <- function(data, function_, ...) {
   index_col <- tsibble::index_var(data)
   key_cols <- tsibble::key_vars(data)
-  plain <- tibble::as_tibble(data)
+  plain <- .as_plain_tibble(data)
   if (!inherits(plain[[index_col]], "Date")) {
     plain[[index_col]] <- as.Date(plain[[index_col]])
   }

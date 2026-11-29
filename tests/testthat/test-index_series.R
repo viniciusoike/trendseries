@@ -383,3 +383,16 @@ test_that("a grouped tibble is indexed like a plain data frame", {
   expect_identical(grouped, expected)
   expect_snapshot(error = TRUE, index_series(data, value_col = "price"))
 })
+
+test_that("an unidentifiable frequency gives advice index_series() can follow", {
+  data <- data.frame(
+    date = as.Date(c("2020-01-01", "2020-03-01")),
+    value = c(100, 110)
+  )
+
+  error <- expect_error(
+    index_series(data, base_period = as.Date("2020-01-01")),
+    "frequency"
+  )
+  expect_no_match(conditionMessage(error), "Supply")
+})

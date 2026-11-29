@@ -30,9 +30,12 @@ interpolate_series(
 
 \item{method}{Interpolation method. One of \code{"auto"}, \code{"kalman"},
 \code{"linear"}, or \code{"spline"}. \code{"auto"} tries a structural time-series
-Kalman smoother and falls back to linear interpolation if the model
-cannot be estimated; \code{"kalman"} errors instead. Both keep the Kalman
-estimates, with a warning, when the model fit does not converge.}
+Kalman smoother and falls back to linear interpolation, with a message,
+when the model cannot be estimated or, for a nonseasonal model, its level
+and slope variances are both zero. \code{"kalman"} errors in the first case and
+warns in the second.
+Both keep the Kalman estimates, with a warning, when the model fit does
+not converge.}
 
 \item{max_gap}{Maximum consecutive missing periods to interpolate. \code{NULL}
 uses \code{floor(0.75 * n)}, where \code{n} is the span from the first through the
@@ -42,12 +45,14 @@ last observed value. Use \code{Inf} to remove the limit.}
 \verb{imputed_\{value_col\}}. A flag is true only where a value was filled.}
 
 \item{.quiet}{If \code{TRUE}, suppress fallback, non-convergence,
-date-normalization, and high missingness warnings.}
+date-normalization, and high missingness warnings and messages.}
 }
 \value{
 A tibble on a complete date grid. Value columns are interpolated in
-place; leading and trailing missing values remain \code{NA}. Rows are ordered
-by group and date.
+place; leading and trailing missing values remain \code{NA}. A value column
+with fewer than two observed values in a group is returned on the grid
+without filling, and a warning names it. Rows are ordered by group and
+date.
 }
 \description{
 Completes the calendar grid of one or more series and interpolates missing
@@ -57,7 +62,7 @@ attached to the correct dates.
 
 Leading and trailing missing values are not extrapolated. By default, a
 Kalman smoother is attempted first and linear interpolation is used if the
-state-space model cannot be estimated.
+state-space model cannot be estimated or has no level or slope noise.
 }
 \details{
 The Kalman method estimates a basic structural model with \code{\link[stats:StructTS]{stats::StructTS()}}

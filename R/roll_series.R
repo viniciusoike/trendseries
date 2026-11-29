@@ -125,8 +125,8 @@ roll_series <- function(
   align = "right",
   percent = FALSE,
   na_rm = FALSE,
-  change = c("ratio", "log", "difference"),
-  .quiet = FALSE
+  .quiet = FALSE,
+  change = c("ratio", "log", "difference")
 ) {
   change <- rlang::arg_match(change)
 

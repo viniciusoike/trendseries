@@ -57,7 +57,7 @@
       Warning:
       Interpolating 80% of the observed span in column "value".
 
-# duplicate periods and insufficient observations are rejected
+# duplicate periods are rejected and sparse series are left unfilled
 
     Code
       interpolate_series(duplicates, frequency = 12, method = "linear")
@@ -69,10 +69,11 @@
 ---
 
     Code
-      interpolate_series(sparse, frequency = 12, method = "linear")
+      result <- interpolate_series(sparse, frequency = 12, method = "linear")
     Condition
-      Error in `.interpolate_vector()`:
-      ! Column "value" needs at least two observed values.
+      Warning in `interpolate_series()`:
+      Left 1 series unfilled because it has fewer than two observed values.
+      x Unfilled: value.
 
 # imputation flag conflicts are rejected
 

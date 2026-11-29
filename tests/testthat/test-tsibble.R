@@ -456,3 +456,37 @@ test_that("other data-frame functions explain an unsupported tsibble index", {
   expect_error(decompose_series(input, date_col = "month"), hint)
   expect_error(deseason_series(input, date_col = "month"), hint)
 })
+
+test_that("data-frame functions accept grouped tibbles once tsibble is loaded", {
+  skip_if_not_installed("tsibble")
+  skip_if_not_installed("dplyr")
+  # tsibble registers an as_tibble() method for grouped_df that keeps the
+  # grouping, which used to break base indexing inside these functions.
+  loadNamespace("tsibble")
+
+  dates <- seq(as.Date("2018-01-01"), by = "month", length.out = 48)
+  t <- seq_along(dates)
+  plain <- data.frame(
+    g = rep(c("a", "b"), each = 48),
+    date = c(dates, dates),
+    value = c(100 + t + sin(t), 200 + 2 * t + cos(t))
+  )
+  grouped <- dplyr::group_by(plain, g)
+  calls <- list(
+    function(data) augment_trends(data, group_cols = "g", methods = "hp"),
+    function(data) detrend_series(data, group_cols = "g", methods = "hp"),
+    function(data) decompose_series(data, group_cols = "g"),
+    function(data) deseason_series(data, group_cols = "g"),
+    function(data) augment_rolling(data, group_cols = "g", window = 3),
+    function(data) index_series(data, group_cols = "g"),
+    function(data) aggregate_series(data, group_cols = "g", period = "year")
+  )
+
+  for (call in calls) {
+    expect_equal(
+      suppressMessages(call(grouped)),
+      suppressMessages(call(plain)),
+      ignore_attr = TRUE
+    )
+  }
+})
