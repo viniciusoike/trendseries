@@ -7,7 +7,8 @@ observations remain attached to the correct dates.
 
 Leading and trailing missing values are not extrapolated. By default, a
 Kalman smoother is attempted first and linear interpolation is used if
-the state-space model cannot be estimated.
+the state-space model cannot be estimated or has no level or slope
+noise.
 
 ## Usage
 
@@ -52,9 +53,11 @@ interpolate_series(
 
   Interpolation method. One of `"auto"`, `"kalman"`, `"linear"`, or
   `"spline"`. `"auto"` tries a structural time-series Kalman smoother
-  and falls back to linear interpolation if the model cannot be
-  estimated; `"kalman"` errors instead. Both keep the Kalman estimates,
-  with a warning, when the model fit does not converge.
+  and falls back to linear interpolation, with a message, when the model
+  cannot be estimated or, for a nonseasonal model, its level and slope
+  variances are both zero. `"kalman"` errors in the first case and warns
+  in the second. Both keep the Kalman estimates, with a warning, when
+  the model fit does not converge.
 
 - max_gap:
 
@@ -70,13 +73,15 @@ interpolate_series(
 - .quiet:
 
   If `TRUE`, suppress fallback, non-convergence, date-normalization, and
-  high missingness warnings.
+  high missingness warnings and messages.
 
 ## Value
 
 A tibble on a complete date grid. Value columns are interpolated in
-place; leading and trailing missing values remain `NA`. Rows are ordered
-by group and date.
+place; leading and trailing missing values remain `NA`. A value column
+with fewer than two observed values in a group is returned on the grid
+without filling, and a warning names it. Rows are ordered by group and
+date.
 
 ## Details
 

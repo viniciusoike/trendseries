@@ -5,13 +5,13 @@ input are made explicit before interpolation, so later observations remain
 attached to the correct dates.
 Leading and trailing missing values are not extrapolated. By default, a
 Kalman smoother is attempted first and linear interpolation is used if the
-state-space model cannot be estimated."><meta property="og:description" content="Completes the calendar grid of one or more series and interpolates missing
+state-space model cannot be estimated or has no level or slope noise."><meta property="og:description" content="Completes the calendar grid of one or more series and interpolates missing
 values inside the observed span. Missing periods that are absent from the
 input are made explicit before interpolation, so later observations remain
 attached to the correct dates.
 Leading and trailing missing values are not extrapolated. By default, a
 Kalman smoother is attempted first and linear interpolation is used if the
-state-space model cannot be estimated."><meta property="og:image" content="https://viniciusoike.github.io/trendseries/logo.png"></head><body>
+state-space model cannot be estimated or has no level or slope noise."><meta property="og:image" content="https://viniciusoike.github.io/trendseries/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -64,7 +64,7 @@ input are made explicit before interpolation, so later observations remain
 attached to the correct dates.</p>
 <p>Leading and trailing missing values are not extrapolated. By default, a
 Kalman smoother is attempted first and linear interpolation is used if the
-state-space model cannot be estimated.</p>
+state-space model cannot be estimated or has no level or slope noise.</p>
     </div>
 
     <div class="section level2">
@@ -110,9 +110,12 @@ state-space model cannot be estimated.</p>
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>Interpolation method. One of <code>"auto"</code>, <code>"kalman"</code>,
 <code>"linear"</code>, or <code>"spline"</code>. <code>"auto"</code> tries a structural time-series
-Kalman smoother and falls back to linear interpolation if the model
-cannot be estimated; <code>"kalman"</code> errors instead. Both keep the Kalman
-estimates, with a warning, when the model fit does not converge.</p></dd>
+Kalman smoother and falls back to linear interpolation, with a message,
+when the model cannot be estimated or, for a nonseasonal model, its level
+and slope variances are both zero. <code>"kalman"</code> errors in the first case and
+warns in the second.
+Both keep the Kalman estimates, with a warning, when the model fit does
+not converge.</p></dd>
 
 
 <dt id="arg-max-gap">max_gap<a class="anchor" aria-label="anchor" href="#arg-max-gap"></a></dt>
@@ -128,14 +131,16 @@ last observed value. Use <code>Inf</code> to remove the limit.</p></dd>
 
 <dt id="arg--quiet">.quiet<a class="anchor" aria-label="anchor" href="#arg--quiet"></a></dt>
 <dd><p>If <code>TRUE</code>, suppress fallback, non-convergence,
-date-normalization, and high missingness warnings.</p></dd>
+date-normalization, and high missingness warnings and messages.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble on a complete date grid. Value columns are interpolated in
-place; leading and trailing missing values remain <code>NA</code>. Rows are ordered
-by group and date.</p>
+place; leading and trailing missing values remain <code>NA</code>. A value column
+with fewer than two observed values in a group is returned on the grid
+without filling, and a warning names it. Rows are ordered by group and
+date.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -21,9 +21,9 @@ augment_rolling(
   align = "right",
   percent = FALSE,
   na_rm = FALSE,
-  change = c("ratio", "log", "difference"),
   suffix = NULL,
-  .quiet = FALSE
+  .quiet = FALSE,
+  change = c("ratio", "log", "difference")
 )
 ```
 
@@ -101,6 +101,14 @@ augment_rolling(
   kept. `"change"` ignores it: a missing value at either end yields
   `NA`.
 
+- suffix:
+
+  Optional suffix appended to the generated column names.
+
+- .quiet:
+
+  If `TRUE`, suppress informational messages.
+
 - change:
 
   How `"change"` compares each value with the one `window` periods
@@ -112,14 +120,6 @@ augment_rolling(
   series, the usual choice for a series already in percent, such as an
   interest rate or an unemployment rate; `percent` is ignored. Only read
   by `stats = "change"`.
-
-- suffix:
-
-  Optional suffix appended to the generated column names.
-
-- .quiet:
-
-  If `TRUE`, suppress informational messages.
 
 ## Value
 

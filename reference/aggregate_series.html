@@ -123,7 +123,10 @@ doubles. Other columns are dropped. Rows are sorted by group and date.</p>
 <code>2024-01-01</code> whatever the dates of the underlying observations. Only
 periods with at least one observation are returned.</p>
 <p>Periods at the start and end of a series may be partly observed, and their
-sums and means then cover fewer observations than complete periods. With
+sums and means then cover fewer observations than complete periods. For
+monthly, quarterly, or semi-annual input, <code>"sum"</code> and <code>"mean"</code> warn
+when a period lacks an observation between the first and last date of its
+series, such as a missing month inside a quarter. With
 <code>summary = "last"</code>, the value is the last observation in the period, which
 for trading data may fall before the last calendar day. A weekly
 observation is assigned whole to the period containing its date, so a week

@@ -72,10 +72,13 @@ periods with at least one observation are returned.
 
 Periods at the start and end of a series may be partly observed, and
 their sums and means then cover fewer observations than complete
-periods. With `summary = "last"`, the value is the last observation in
-the period, which for trading data may fall before the last calendar
-day. A weekly observation is assigned whole to the period containing its
-date, so a week that straddles a month end is not split.
+periods. For monthly, quarterly, or semi-annual input, `"sum"` and
+`"mean"` warn when a period lacks an observation between the first and
+last date of its series, such as a missing month inside a quarter. With
+`summary = "last"`, the value is the last observation in the period,
+which for trading data may fall before the last calendar day. A weekly
+observation is assigned whole to the period containing its date, so a
+week that straddles a month end is not split.
 
 Grouping comes only from `group_cols`. A grouped tibble or a keyed
 tsibble needs its grouping variables passed there. A warning flags calls

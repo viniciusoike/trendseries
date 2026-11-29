@@ -18,8 +18,8 @@ roll_series(
   align = "right",
   percent = FALSE,
   na_rm = FALSE,
-  change = c("ratio", "log", "difference"),
-  .quiet = FALSE
+  .quiet = FALSE,
+  change = c("ratio", "log", "difference")
 )
 ```
 
@@ -77,6 +77,10 @@ roll_series(
   kept. `"change"` ignores it: a missing value at either end yields
   `NA`.
 
+- .quiet:
+
+  If `TRUE`, suppress informational messages.
+
 - change:
 
   How `"change"` compares each value with the one `window` periods
@@ -88,10 +92,6 @@ roll_series(
   series, the usual choice for a series already in percent, such as an
   interest rate or an unemployment rate; `percent` is ignored. Only read
   by `stats = "change"`.
-
-- .quiet:
-
-  If `TRUE`, suppress informational messages.
 
 ## Value
 

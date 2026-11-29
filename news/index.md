@@ -14,22 +14,49 @@
   summarises daily, weekly, or monthly series into calendar months,
   quarters, or years (`period`) with `last`, `first`, `mean`, `sum`,
   `max`, or `min`, separately for each group
-  ([\#32](https://github.com/viniciusoike/trendseries/issues/32)).
+  ([\#32](https://github.com/viniciusoike/trendseries/issues/32)). With
+  `summary = "sum"` or `"mean"`, it warns about periods that miss a
+  month, quarter, or half-year inside the series span and lists them by
+  group ([\#50](https://github.com/viniciusoike/trendseries/issues/50)).
+  Partly observed edge periods do not warn.
 
 - New
   [`interpolate_series()`](https://viniciusoike.github.io/trendseries/reference/interpolate_series.md)
   completes omitted periods before filling interior missing values with
   Kalman, linear, or spline interpolation. It supports grouped data,
-  multiple value columns, a conservative maximum-gap safeguard, and
-  optional imputation flags. When the Kalman model does not converge,
-  the function keeps its estimates and warns; `method = "auto"` falls
-  back to linear interpolation only when the model cannot be estimated.
+  multiple value columns, a maximum-gap safeguard, and optional
+  imputation flags. When the Kalman model does not converge, the
+  function keeps its estimates and warns. `method = "auto"` falls back
+  to linear interpolation, with a message, when the model cannot be
+  estimated or a nonseasonal model has zero level and slope variances,
+  because such a fit can place a fill far outside its neighbours
+  ([\#49](https://github.com/viniciusoike/trendseries/issues/49)).
+  `method = "kalman"` keeps that fit and warns. A value column with
+  fewer than two observed values in a group is returned unfilled with
+  one warning instead of stopping the whole call
+  ([\#48](https://github.com/viniciusoike/trendseries/issues/48)).
 
 - Fixed
   [`index_series()`](https://viniciusoike.github.io/trendseries/reference/index_series.md)
   failing on grouped tibbles. Its errors now name
   [`index_series()`](https://viniciusoike.github.io/trendseries/reference/index_series.md)
   instead of an internal helper.
+
+- Fixed
+  [`interpolate_series()`](https://viniciusoike.github.io/trendseries/reference/interpolate_series.md),
+  [`augment_trends()`](https://viniciusoike.github.io/trendseries/reference/augment_trends.md),
+  [`detrend_series()`](https://viniciusoike.github.io/trendseries/reference/detrend_series.md),
+  [`decompose_series()`](https://viniciusoike.github.io/trendseries/reference/decompose_series.md),
+  [`deseason_series()`](https://viniciusoike.github.io/trendseries/reference/deseason_series.md),
+  and
+  [`augment_rolling()`](https://viniciusoike.github.io/trendseries/reference/augment_rolling.md)
+  failing on grouped tibbles once tsibble is loaded
+  ([\#46](https://github.com/viniciusoike/trendseries/issues/46)).
+
+- Frequency detection now asks for `frequency` when two dates have a
+  spacing that matches no standard frequency, instead of failing with
+  `missing value where TRUE/FALSE needed`
+  ([\#47](https://github.com/viniciusoike/trendseries/issues/47)).
 
 ## trendseries 1.7.0
 
