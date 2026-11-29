@@ -11,7 +11,9 @@ This submission updates the CRAN version, 1.7.0.
 - Added a `change` argument to `augment_rolling()` and `roll_series()` for log
   changes and plain differences.
 - Fixed data-frame functions failing on grouped tibbles once `tsibble` is
-  loaded, and frequency detection failing on two observations.
+  loaded. Frequency detection now asks for `frequency` when two dates have a
+  spacing that matches no supported frequency, instead of failing with an
+  internal error.
 
 ## Test environments
 
@@ -24,11 +26,12 @@ This submission updates the CRAN version, 1.7.0.
 
 The note flags URLs hosted on `tfl.gov.uk`, `cepea.org.br`, `bcb.gov.br`,
 and `r-universe.dev` as "(possibly) invalid" because these sites return
-HTTP 403 to automated clients. The URLs are valid and resolve in a browser.
-Most cite the original sources of bundled datasets (`transit_london_*`,
-`coffee_*`, `vehicles`, `oil_derivatives`), and no alternative canonical URL
-exists for them. The `r-universe.dev` link in the README points to the
-package's development builds.
+HTTP 403 to automated clients. The `tfl.gov.uk` and `cepea.org.br` URLs
+were noted in the 1.7.0 submission. The `bcb.gov.br` URLs point to the
+Central Bank of Brazil's time-series system (SGS) metadata pages and series
+search, which cite the sources of several bundled datasets. The
+`r-universe.dev` link in the README points to the package's development
+builds.
 
 ## Reverse dependencies
 
