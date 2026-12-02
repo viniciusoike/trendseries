@@ -399,3 +399,9 @@ NULL
   }
   return(tibble::as_tibble(as.data.frame(data)))
 }
+
+# A value column must be a plain numeric vector; matrix columns would be
+# indexed element-wise and silently mix their components.
+.is_numeric_vector <- function(x) {
+  return(is.numeric(x) && is.null(dim(x)))
+}

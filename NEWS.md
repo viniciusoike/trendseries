@@ -6,6 +6,8 @@
 
 - New `interpolate_series()` completes omitted periods before filling interior missing values with Kalman, linear, or spline interpolation. It supports grouped data, multiple value columns, a maximum-gap safeguard, and optional imputation flags. When the Kalman model does not converge, the function keeps its estimates and warns. `method = "auto"` falls back to linear interpolation, with a message, when the model cannot be estimated or a nonseasonal model has zero level and slope variances, because such a fit can place a fill far outside its neighbours (#49). `method = "kalman"` keeps that fit and warns. A value column with fewer than two observed values in a group is returned unfilled with one warning instead of stopping the whole call (#48).
 
+- `aggregate_series()`, `interpolate_series()`, and `index_series()` now reject matrix value columns instead of silently mixing their components.
+
 - Fixed `index_series()` failing on grouped tibbles. Its errors now name `index_series()` instead of an internal helper.
 
 - Fixed `interpolate_series()`, `augment_trends()`, `detrend_series()`, `decompose_series()`, `deseason_series()`, and `augment_rolling()` failing on grouped tibbles once tsibble is loaded (#46).
