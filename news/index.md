@@ -36,6 +36,13 @@
   one warning instead of stopping the whole call
   ([\#48](https://github.com/viniciusoike/trendseries/issues/48)).
 
+- [`aggregate_series()`](https://viniciusoike.github.io/trendseries/reference/aggregate_series.md),
+  [`interpolate_series()`](https://viniciusoike.github.io/trendseries/reference/interpolate_series.md),
+  and
+  [`index_series()`](https://viniciusoike.github.io/trendseries/reference/index_series.md)
+  now reject matrix value columns instead of silently mixing their
+  components.
+
 - Fixed
   [`index_series()`](https://viniciusoike.github.io/trendseries/reference/index_series.md)
   failing on grouped tibbles. Its errors now name
