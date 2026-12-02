@@ -396,3 +396,12 @@ test_that("an unidentifiable frequency gives advice index_series() can follow", 
   )
   expect_no_match(conditionMessage(error), "Supply")
 })
+
+test_that("index_series() rejects matrix value columns", {
+  data <- data.frame(
+    date = seq(as.Date("2020-01-01"), by = "month", length.out = 3)
+  )
+  data$value <- cbind(1:3, 10:12)
+
+  expect_error(index_series(data), "must be a numeric vector")
+})

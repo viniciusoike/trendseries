@@ -286,3 +286,15 @@ test_that("a monthly series with alternating gaps still warns", {
   )
   expect_equal(sums$value, c(2, 1, 2, 2))
 })
+
+test_that("aggregate_series() rejects matrix value columns", {
+  data <- data.frame(
+    date = as.Date(c("2020-01-01", "2020-02-01", "2020-03-01"))
+  )
+  data$value <- cbind(1:3, 10:12)
+
+  expect_error(
+    aggregate_series(data, period = "quarter", summary = "last"),
+    "must be a numeric vector"
+  )
+})

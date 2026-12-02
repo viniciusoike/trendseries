@@ -497,3 +497,12 @@ test_that("auto keeps the Kalman fill when only the seasonal state varies", {
   expect_equal(auto$value, kalman$value)
   expect_gt(auto$value[4], 100)
 })
+
+test_that("interpolate_series() rejects matrix value columns", {
+  data <- data.frame(
+    date = seq(as.Date("2020-01-01"), by = "month", length.out = 4)
+  )
+  data$value <- cbind(c(1, 2, 3, NA), c(100, 110, 120, 130))
+
+  expect_error(interpolate_series(data), "must be a numeric vector")
+})

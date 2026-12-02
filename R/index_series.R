@@ -191,10 +191,10 @@ index_series <- function(
       call = call
     )
   }
-  non_numeric <- value_col[!vapply(data[value_col], is.numeric, logical(1))]
+  non_numeric <- value_col[!vapply(data[value_col], .is_numeric_vector, logical(1))]
   if (length(non_numeric) > 0) {
     cli::cli_abort(
-      "Column{?s} must be numeric: {.val {non_numeric}}",
+      "Column{?s} must be a numeric vector: {.val {non_numeric}}",
       call = call
     )
   }
