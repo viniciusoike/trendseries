@@ -364,29 +364,13 @@ gdp_construction |>
 #> # ℹ 114 more rows
 
 # X-13ARIMA-SEATS (requires the 'seasonal' package)
-if (requireNamespace("seasonal", quietly = TRUE)) {
+if (interactive() && requireNamespace("seasonal", quietly = TRUE)) {
   gdp_construction |>
     decompose_series(
       value_col = "index",
       methods = "seats"
     )
 }
-#> Auto-detected quarterly (4 obs/year)
-#> Computing X-13ARIMA-SEATS decomposition (SEATS)
-#> # A tibble: 124 × 5
-#>    date       index trend_seats seasonal_seats remainder_seats
-#>    <date>     <dbl>       <dbl>          <dbl>           <dbl>
-#>  1 1995-01-01 100         103.           -3.80           0.771
-#>  2 1995-04-01 100         101.           -1.06           0.460
-#>  3 1995-07-01 100          98.3           3.41          -1.66 
-#>  4 1995-10-01 100          98.9           1.19          -0.114
-#>  5 1996-01-01  97.8       101.           -3.73           0.540
-#>  6 1996-04-01 101.        102.           -1.07          -0.263
-#>  7 1996-07-01 107.        103.            3.68           0.953
-#>  8 1996-10-01 103.        103.            1.23          -1.37 
-#>  9 1997-01-01 101.        105.           -3.86          -0.226
-#> 10 1997-04-01 108.        109.           -1.15           0.134
-#> # ℹ 114 more rows
 
 # Multiplicative decomposition via log transform (works for any method)
 oil_derivatives |>

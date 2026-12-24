@@ -216,49 +216,16 @@ gdp_construction |>
 #> # ℹ 114 more rows
 
 # X-13ARIMA-SEATS adjustment (requires the 'seasonal' package)
-if (requireNamespace("seasonal", quietly = TRUE)) {
+if (interactive() && requireNamespace("seasonal", quietly = TRUE)) {
   gdp_construction |>
     deseason_series(value_col = "index", methods = "seats")
 }
-#> Auto-detected quarterly (4 obs/year)
-#> Computing X-13ARIMA-SEATS decomposition (SEATS)
-#> # A tibble: 124 × 3
-#>    date       index seasadj_seats
-#>    <date>     <dbl>         <dbl>
-#>  1 1995-01-01 100           104. 
-#>  2 1995-04-01 100           101. 
-#>  3 1995-07-01 100            96.6
-#>  4 1995-10-01 100            98.8
-#>  5 1996-01-01  97.8         102. 
-#>  6 1996-04-01 101.          102. 
-#>  7 1996-07-01 107.          104. 
-#>  8 1996-10-01 103.          101. 
-#>  9 1997-01-01 101.          105. 
-#> 10 1997-04-01 108.          109. 
-#> # ℹ 114 more rows
 
 # Compare STL and SEATS adjustments side by side
-if (requireNamespace("seasonal", quietly = TRUE)) {
+if (interactive() && requireNamespace("seasonal", quietly = TRUE)) {
   gdp_construction |>
     deseason_series(value_col = "index", methods = c("stl", "seats"))
 }
-#> Auto-detected quarterly (4 obs/year)
-#> Computing STL decomposition with s.window = "periodic"
-#> Computing X-13ARIMA-SEATS decomposition (SEATS)
-#> # A tibble: 124 × 4
-#>    date       index seasadj_stl seasadj_seats
-#>    <date>     <dbl>       <dbl>         <dbl>
-#>  1 1995-01-01 100         104.          104. 
-#>  2 1995-04-01 100         102.          101. 
-#>  3 1995-07-01 100          95.6          96.6
-#>  4 1995-10-01 100          98.4          98.8
-#>  5 1996-01-01  97.8       102.          102. 
-#>  6 1996-04-01 101.        103.          102. 
-#>  7 1996-07-01 107.        103.          104. 
-#>  8 1996-10-01 103.        101.          101. 
-#>  9 1997-01-01 101.        105.          105. 
-#> 10 1997-04-01 108.        110.          109. 
-#> # ℹ 114 more rows
 
 # Grouped seasonal adjustment: one adjustment per electricity sector
 electricity |>

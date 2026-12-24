@@ -65,6 +65,15 @@
   `missing value where TRUE/FALSE needed`
   ([\#47](https://github.com/viniciusoike/trendseries/issues/47)).
 
+- Fixed the `"seats"` error in
+  [`decompose_series()`](https://viniciusoike.github.io/trendseries/reference/decompose_series.md)
+  and
+  [`deseason_series()`](https://viniciusoike.github.io/trendseries/reference/deseason_series.md)
+  blaming the length of the series for every X-13 failure. The hint
+  about 3 full years now appears only for series that are too short or
+  not monthly or quarterly, and a crash of the X-13 program gets its own
+  hint.
+
 ## trendseries 1.7.0
 
 CRAN release: 2026-10-01
