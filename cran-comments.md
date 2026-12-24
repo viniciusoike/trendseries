@@ -1,6 +1,25 @@
 # trendseries 1.8.0
 
-This submission updates the CRAN version, 1.7.0.
+This submission updates the CRAN version, 1.7.0, and addresses its ERROR on
+r-release-windows-x86_64.
+
+## CRAN check ERROR in 1.7.0
+
+One test failed on r-release-windows-x86_64 while running the X-13ARIMA-SEATS
+program. The log shows a segmentation fault, which we attribute to X-13.
+`trendseries` has no compiled code and calls X-13 through the suggested package
+`seasonal`, which runs the `x13binary` executable as a separate process. The R
+session survived the fault and completed the remaining tests.
+
+We could not reproduce the crash. The same call succeeded in 480 runs on
+GitHub Actions Windows runners with R 4.6.2 and `trendseries` 1.7.0, and the
+other CRAN flavors report OK. We have not identified the cause inside X-13.
+
+In this version, the three tests that run X-13 are skipped on CRAN and still
+run in our continuous integration. The examples of `decompose_series()` and
+`deseason_series()` still run X-13 when `seasonal` is installed. They passed in
+the check that reported the ERROR. The error message for a failed X-13 run no
+longer suggests that the series is too short when the program itself crashed.
 
 ## Changes
 
