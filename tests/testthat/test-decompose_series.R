@@ -879,6 +879,58 @@ test_that("decompose_series seats: exact identity holds (monthly)", {
   expect_equal(reconstructed, result$index, tolerance = tol)
 })
 
+test_that("decompose_series seats: a crash of X-13 does not blame the data", {
+  skip_if_not_installed("seasonal")
+
+  # Message seasonal raises when the X-13 program exits with an error status.
+  local_mocked_bindings(
+    seas = function(...) {
+      stop(
+        "X-13 has returned a non-zero exist status, which means that the ",
+        "current spec file cannot be processed for an unknown reason."
+      )
+    },
+    .package = "seasonal"
+  )
+
+  err <- expect_error(
+    decompose_series(
+      gdp_construction,
+      value_col = "index",
+      methods = "seats",
+      .quiet = TRUE
+    ),
+    "non-zero exist status"
+  )
+  expect_match(conditionMessage(err), "Run the call again")
+  expect_no_match(conditionMessage(err), "3 full years")
+})
+
+test_that("decompose_series seats: data hint appears only when it applies", {
+  skip_if_not_installed("seasonal")
+
+  local_mocked_bindings(
+    seas = function(...) stop("X-13 run failed"),
+    .package = "seasonal"
+  )
+  seats_error <- function(data) {
+    err <- expect_error(
+      decompose_series(
+        data,
+        value_col = "index",
+        methods = "seats",
+        frequency = 4,
+        .quiet = TRUE
+      ),
+      "X-13 run failed"
+    )
+    conditionMessage(err)
+  }
+
+  expect_match(seats_error(gdp_construction[1:11, ]), "3 full years")
+  expect_no_match(seats_error(gdp_construction), "3 full years")
+})
+
 # ---------------------------------------------------------------------------
 # Shared behaviour for the new methods
 # ---------------------------------------------------------------------------

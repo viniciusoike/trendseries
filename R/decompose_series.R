@@ -798,11 +798,19 @@ decompose_series <- function(
   fit <- tryCatch(
     seasonal::seas(ts_data),
     error = function(e) {
+      freq <- stats::frequency(ts_data)
+      # seasonal reports a crash of the X-13 program only through this message.
+      # When X-13 rejects the data instead, its own message gives the reason.
+      hint <- if (grepl("non-zero", conditionMessage(e), fixed = TRUE)) {
+        "The X-13 program stopped unexpectedly. Run the call again. If it still fails, test the installation with {.run seasonal::checkX13()}."
+      } else if (!freq %in% c(4, 12) || length(ts_data) < 3 * freq) {
+        "X-13 needs at least 3 full years of monthly or quarterly data."
+      }
       cli::cli_abort(
         c(
           "X-13ARIMA-SEATS estimation failed.",
           "x" = conditionMessage(e),
-          "i" = "X-13 needs at least 3 full years of monthly or quarterly data and a regular series."
+          "i" = hint
         ),
         call = call
       )
