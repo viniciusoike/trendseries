@@ -14,6 +14,8 @@
 
 - Frequency detection now asks for `frequency` when two dates have a spacing that matches no standard frequency, instead of failing with `missing value where TRUE/FALSE needed` (#47).
 
+- Fixed the `"seats"` error in `decompose_series()` and `deseason_series()` blaming the length of the series for every X-13 failure. The hint about 3 full years now appears only for series that are too short or not monthly or quarterly, and a crash of the X-13 program gets its own hint.
+
 # trendseries 1.7.0
 
 - `augment_trends()` and `detrend_series()` now accept tsibbles with `Date`,

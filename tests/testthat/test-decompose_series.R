@@ -837,6 +837,8 @@ test_that("decompose_series bsm seasonal component is periodic", {
 # ---------------------------------------------------------------------------
 
 test_that("decompose_series seats returns correct structure and exact identity", {
+  # Runs the external X-13 program, which crashed once on CRAN (Windows).
+  skip_on_cran()
   skip_if_not_installed("seasonal")
 
   result <- decompose_series(
@@ -860,6 +862,8 @@ test_that("decompose_series seats returns correct structure and exact identity",
 })
 
 test_that("decompose_series seats: exact identity holds (monthly)", {
+  # Runs the external X-13 program, which crashed once on CRAN (Windows).
+  skip_on_cran()
   skip_if_not_installed("seasonal")
 
   result <- decompose_series(
@@ -873,6 +877,65 @@ test_that("decompose_series seats: exact identity holds (monthly)", {
     result$seasonal_seats +
     result$remainder_seats
   expect_equal(reconstructed, result$index, tolerance = tol)
+})
+
+test_that("decompose_series seats: a crash of X-13 does not blame the data", {
+  # Loading seasonal can run the X-13 program as a self-check.
+  skip_on_cran()
+  skip_if_not_installed("seasonal")
+
+  # Message seasonal raises when the X-13 program exits with an error status.
+  local_mocked_bindings(
+    seas = function(...) {
+      stop(
+        "X-13 has returned a non-zero exist status, which means that the ",
+        "current spec file cannot be processed for an unknown reason."
+      )
+    },
+    .package = "seasonal"
+  )
+
+  err <- expect_error(
+    decompose_series(
+      gdp_construction,
+      value_col = "index",
+      methods = "seats",
+      .quiet = TRUE
+    ),
+    "non-zero exist status"
+  )
+  expect_match(conditionMessage(err), "Run the call again")
+  expect_no_match(conditionMessage(err), "3 full years")
+})
+
+test_that("decompose_series seats: data hint appears only when it applies", {
+  # Loading seasonal can run the X-13 program as a self-check.
+  skip_on_cran()
+  skip_if_not_installed("seasonal")
+
+  local_mocked_bindings(
+    seas = function(...) stop("X-13 run failed"),
+    .package = "seasonal"
+  )
+  seats_error <- function(data, frequency = 4) {
+    err <- expect_error(
+      decompose_series(
+        data,
+        value_col = "index",
+        methods = "seats",
+        frequency = frequency,
+        .quiet = TRUE
+      ),
+      "X-13 run failed"
+    )
+    conditionMessage(err)
+  }
+
+  expect_match(seats_error(gdp_construction[1:11, ]), "3 full years")
+  # Long enough, but half-yearly.
+  half_yearly <- gdp_construction[seq(1, nrow(gdp_construction), by = 2), ]
+  expect_match(seats_error(half_yearly, frequency = 2), "3 full years")
+  expect_no_match(seats_error(gdp_construction), "3 full years")
 })
 
 # ---------------------------------------------------------------------------
