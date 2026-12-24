@@ -115,6 +115,8 @@ test_that("deseason_series with components = TRUE keeps all columns", {
 # ---------------------------------------------------------------------------
 
 test_that("deseason_series supports multiple methods", {
+  # Runs the external X-13 program, which crashed once on CRAN (Windows).
+  skip_on_cran()
   skip_if_not_installed("seasonal")
   result <- deseason_series(
     gdp_construction,

@@ -837,6 +837,8 @@ test_that("decompose_series bsm seasonal component is periodic", {
 # ---------------------------------------------------------------------------
 
 test_that("decompose_series seats returns correct structure and exact identity", {
+  # Runs the external X-13 program, which crashed once on CRAN (Windows).
+  skip_on_cran()
   skip_if_not_installed("seasonal")
 
   result <- decompose_series(
@@ -860,6 +862,8 @@ test_that("decompose_series seats returns correct structure and exact identity",
 })
 
 test_that("decompose_series seats: exact identity holds (monthly)", {
+  # Runs the external X-13 program, which crashed once on CRAN (Windows).
+  skip_on_cran()
   skip_if_not_installed("seasonal")
 
   result <- decompose_series(
