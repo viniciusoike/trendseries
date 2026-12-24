@@ -48,14 +48,9 @@ crashed.
 The note comes from the local check. Both win-builder checks returned Status: OK
 with no notes.
 
-The note flags URLs hosted on `tfl.gov.uk`, `cepea.org.br`, `bcb.gov.br`,
-and `r-universe.dev` as "(possibly) invalid" because these sites return
-HTTP 403 to automated clients or drop their connections. The `tfl.gov.uk` and `cepea.org.br` URLs
-were noted in the 1.7.0 submission. The `bcb.gov.br` URLs point to the
-Central Bank of Brazil's time-series system (SGS) metadata pages and series
-search, which cite the sources of several bundled datasets. The
-`r-universe.dev` link in the README points to the package's development
-builds.
+The note flags URLs hosted on `tfl.gov.uk` and `cepea.org.br` as "(possibly)
+invalid" because these sites return HTTP 403 to automated clients. The same URLs
+were noted in the 1.7.0 submission.
 
 ## Reverse dependencies
 
