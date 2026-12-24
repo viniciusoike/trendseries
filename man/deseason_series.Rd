@@ -119,13 +119,13 @@ gdp_construction |>
   deseason_series(value_col = "index", transform = "log")
 
 # X-13ARIMA-SEATS adjustment (requires the 'seasonal' package)
-if (requireNamespace("seasonal", quietly = TRUE)) {
+if (interactive() && requireNamespace("seasonal", quietly = TRUE)) {
   gdp_construction |>
     deseason_series(value_col = "index", methods = "seats")
 }
 
 # Compare STL and SEATS adjustments side by side
-if (requireNamespace("seasonal", quietly = TRUE)) {
+if (interactive() && requireNamespace("seasonal", quietly = TRUE)) {
   gdp_construction |>
     deseason_series(value_col = "index", methods = c("stl", "seats"))
 }

@@ -15,11 +15,12 @@ We could not reproduce the crash. The same call succeeded in 480 runs on
 GitHub Actions Windows runners with R 4.6.2 and `trendseries` 1.7.0, and the
 other CRAN flavors report OK. We have not identified the cause inside X-13.
 
-In this version, the three tests that run X-13 are skipped on CRAN and still
-run in our continuous integration. The examples of `decompose_series()` and
-`deseason_series()` still run X-13 when `seasonal` is installed. They passed in
-the check that reported the ERROR. The error message for a failed X-13 run no
-longer suggests that the series is too short when the program itself crashed.
+In this version, no test, example, or vignette loads `seasonal` or runs X-13 on
+CRAN. The tests that need it are skipped there and still run in our continuous
+integration. The examples of `decompose_series()` and `deseason_series()` that
+need it run only in interactive sessions. The error message for a failed X-13
+run no longer suggests that the series is too short when the program itself
+crashed.
 
 ## Changes
 

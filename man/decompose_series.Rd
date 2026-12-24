@@ -222,7 +222,7 @@ gdp_construction |>
   )
 
 # X-13ARIMA-SEATS (requires the 'seasonal' package)
-if (requireNamespace("seasonal", quietly = TRUE)) {
+if (interactive() && requireNamespace("seasonal", quietly = TRUE)) {
   gdp_construction |>
     decompose_series(
       value_col = "index",
