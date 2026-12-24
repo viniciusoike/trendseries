@@ -39,11 +39,14 @@ crashed.
 
 - Local macOS, R 4.5.1
 - GitHub Actions: Windows (R release), Ubuntu (R release and devel)
-- win-builder: Windows, R-devel (2026-11-17 r90926 ucrt)
+- win-builder: Windows, R 4.6.2 and R-devel (2026-12-23 r91149 ucrt)
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
+
+The note comes from the local check. Both win-builder checks returned Status: OK
+with no notes.
 
 The note flags URLs hosted on `tfl.gov.uk`, `cepea.org.br`, `bcb.gov.br`,
 and `r-universe.dev` as "(possibly) invalid" because these sites return
