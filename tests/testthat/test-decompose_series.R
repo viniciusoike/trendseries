@@ -880,6 +880,8 @@ test_that("decompose_series seats: exact identity holds (monthly)", {
 })
 
 test_that("decompose_series seats: a crash of X-13 does not blame the data", {
+  # Loading seasonal can run the X-13 program as a self-check.
+  skip_on_cran()
   skip_if_not_installed("seasonal")
 
   # Message seasonal raises when the X-13 program exits with an error status.
@@ -907,19 +909,21 @@ test_that("decompose_series seats: a crash of X-13 does not blame the data", {
 })
 
 test_that("decompose_series seats: data hint appears only when it applies", {
+  # Loading seasonal can run the X-13 program as a self-check.
+  skip_on_cran()
   skip_if_not_installed("seasonal")
 
   local_mocked_bindings(
     seas = function(...) stop("X-13 run failed"),
     .package = "seasonal"
   )
-  seats_error <- function(data) {
+  seats_error <- function(data, frequency = 4) {
     err <- expect_error(
       decompose_series(
         data,
         value_col = "index",
         methods = "seats",
-        frequency = 4,
+        frequency = frequency,
         .quiet = TRUE
       ),
       "X-13 run failed"
@@ -928,6 +932,9 @@ test_that("decompose_series seats: data hint appears only when it applies", {
   }
 
   expect_match(seats_error(gdp_construction[1:11, ]), "3 full years")
+  # Long enough, but half-yearly.
+  half_yearly <- gdp_construction[seq(1, nrow(gdp_construction), by = 2), ]
+  expect_match(seats_error(half_yearly, frequency = 2), "3 full years")
   expect_no_match(seats_error(gdp_construction), "3 full years")
 })
 
