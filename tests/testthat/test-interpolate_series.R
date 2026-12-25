@@ -506,3 +506,143 @@ test_that("interpolate_series() rejects matrix value columns", {
 
   expect_error(interpolate_series(data), "must be a numeric vector")
 })
+
+test_that("calendar-daily series do not get the business-day warning", {
+  calendar <- data.frame(
+    date = as.Date(c("2024-02-28", "2024-02-29", "2024-03-01", "2024-03-03")),
+    value = c(1, 2, 3, 5)
+  )
+
+  expect_no_warning(
+    expect_message(
+      result <- interpolate_series(calendar, method = "linear"),
+      "frequency 365"
+    )
+  )
+  expect_equal(result$date, as.Date("2024-02-28") + 0:4)
+  expect_equal(result$value, 1:5)
+
+  # Wednesday to Friday: no weekend observed, but none was skipped either.
+  expect_no_warning(interpolate_series(calendar[1:3, ], method = "linear"))
+})
+
+test_that("daily dates that skip weekends get the business-day warning", {
+  days <- seq(as.Date("2024-01-01"), by = "day", length.out = 14)
+  business <- data.frame(date = days[-c(6, 7, 13, 14)], value = 1:10)
+  calendar <- data.frame(date = days, value = 1:14)
+  panel <- rbind(cbind(calendar, g = "a"), cbind(business, g = "b"))
+
+  expect_snapshot(result <- interpolate_series(business, method = "linear"))
+  expect_equal(result$date, days[1:12])
+  expect_warning(
+    interpolate_series(panel, group_cols = "g", method = "linear"),
+    "Business-day"
+  )
+})
+
+test_that("a failed frequency detection says so and asks for frequency", {
+  every_other_month <- data.frame(
+    date = seq(as.Date("2020-01-01"), by = "2 months", length.out = 8),
+    value = seq(1, 15, by = 2)
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    interpolate_series(every_other_month, method = "linear")
+  )
+  result <- interpolate_series(
+    every_other_month,
+    frequency = 12,
+    method = "linear"
+  )
+  expect_equal(result$value, 1:15)
+})
+
+test_that("a detected frequency that merges different dates asks for frequency", {
+  sparse_monthly <- data.frame(
+    date = as.Date(c(
+      "2020-01-01",
+      "2020-02-01",
+      "2020-06-01",
+      "2020-11-01",
+      "2021-04-01",
+      "2021-05-01",
+      "2021-09-01",
+      "2022-02-01"
+    )),
+    value = c(1, 2, 6, 11, 16, 17, 21, 26)
+  )
+
+  expect_snapshot(
+    error = TRUE,
+    interpolate_series(sparse_monthly, method = "linear", .quiet = TRUE)
+  )
+  result <- interpolate_series(
+    sparse_monthly,
+    frequency = 12,
+    method = "linear",
+    .quiet = TRUE
+  )
+  expect_equal(result$value, 1:26)
+})
+
+test_that("stacked series without group_cols get a group_cols hint", {
+  dates <- seq(as.Date("2020-01-01"), by = "2 months", length.out = 4)
+  stacked <- data.frame(
+    g = rep(c("a", "b", "c"), each = 4),
+    date = rep(dates, 3),
+    value = 1:12
+  )
+
+  expect_snapshot(error = TRUE, interpolate_series(stacked, frequency = 12))
+  # The repeated dates are reported before frequency detection can fail.
+  expect_error(interpolate_series(stacked), "group_cols")
+  expect_error(interpolate_series(stacked[c(1, 5), ]), "group_cols")
+
+  skip_if_not_installed("tsibble")
+  skip_if_not_installed("dplyr")
+  expect_error(interpolate_series(dplyr::group_by(stacked, g)), "group_cols")
+  expect_error(
+    interpolate_series(tsibble::as_tsibble(stacked, index = date, key = g)),
+    "group_cols"
+  )
+})
+
+test_that("tsibbles without a Date index get a conversion hint", {
+  skip_if_not_installed("tsibble")
+  dates <- as.Date(c("2020-01-01", "2020-04-01", "2020-10-01"))
+
+  for (convert in list(tsibble::yearmonth, tsibble::yearquarter)) {
+    data <- tsibble::tsibble(
+      date = convert(dates),
+      value = c(1, 2, 4),
+      index = date
+    )
+    expect_error(
+      interpolate_series(data),
+      "as.Date\\(data\\[\\[\"date\"\\]\\]\\)"
+    )
+
+    data[["date"]] <- as.Date(data[["date"]])
+    result <- interpolate_series(data, frequency = 4, method = "linear")
+    expect_equal(result$value, 1:4)
+  }
+
+  # as.Date() would read an integer year as a day count from 1970.
+  annual <- tsibble::tsibble(
+    year = c(2020L, 2021L, 2023L),
+    value = c(1, 2, 4),
+    index = year
+  )
+  expect_snapshot(error = TRUE, interpolate_series(annual, date_col = "year"))
+})
+
+test_that("inserted rows keep only dates, groups, and filled values", {
+  data <- make_monthly_gaps(c(1L, 2L, 3L, 4L), missing_rows = 3)
+  data$unit <- "BRL"
+
+  result <- interpolate_series(data, frequency = 12, method = "linear")
+
+  expect_equal(result$unit, c("BRL", "BRL", NA, "BRL"))
+  expect_type(result$value, "double")
+})
