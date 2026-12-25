@@ -103,7 +103,12 @@
 .abort_not_date <- function(data, date_col, call = rlang::caller_env()) {
   hint <- if (inherits(data, "tbl_ts")) {
     # A bare number, such as a year, is not a day count that as.Date() can read.
-    convert <- if (is.object(data[[date_col]])) {
+    # It reads a date-time in UTC, which can move the time to another day.
+    index <- data[[date_col]]
+    convert <- if (inherits(index, "POSIXct")) {
+      timezone <- lubridate::tz(index)
+      "Convert it first, e.g. {.code data[[\"{date_col}\"]] <- as.Date(data[[\"{date_col}\"]], tz = \"{timezone}\")}."
+    } else if (is.object(index)) {
       "Convert it first, e.g. {.code data[[\"{date_col}\"]] <- as.Date(data[[\"{date_col}\"]])}."
     } else {
       "Convert it first, e.g. for years {.code data[[\"{date_col}\"]] <- as.Date(paste0(data[[\"{date_col}\"]], \"-01-01\"))}."

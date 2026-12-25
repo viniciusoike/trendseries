@@ -646,3 +646,41 @@ test_that("inserted rows keep only dates, groups, and filled values", {
   expect_equal(result$unit, c("BRL", "BRL", NA, "BRL"))
   expect_type(result$value, "double")
 })
+
+test_that("an explicit frequency reports every duplicated period", {
+  data <- data.frame(
+    date = as.Date(c(
+      "2020-01-10",
+      "2020-01-10",
+      "2020-01-20",
+      "2020-02-03",
+      "2020-02-15"
+    )),
+    value = 1:5
+  )
+
+  expect_error(
+    interpolate_series(data, frequency = 12),
+    "2020-01-01.*2020-02-01"
+  )
+  expect_error(interpolate_series(data), "1 duplicated date .*2020-01-10")
+})
+
+test_that("the conversion hint for a date-time index keeps the local date", {
+  skip_if_not_installed("tsibble")
+  # Both are 2024-01-02 in UTC, but fall on different days in Sao Paulo.
+  data <- tsibble::tsibble(
+    date = as.POSIXct(
+      c("2024-01-01 22:00", "2024-01-02 10:00"),
+      tz = "America/Sao_Paulo"
+    ),
+    value = 1:2,
+    index = date
+  )
+
+  expect_error(
+    interpolate_series(data),
+    'as.Date(data[["date"]], tz = "America/Sao_Paulo")',
+    fixed = TRUE
+  )
+})

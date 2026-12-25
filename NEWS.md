@@ -4,7 +4,7 @@
 
 - `interpolate_series()` errors now ask for `frequency` when detection fails or puts different dates in the same period, mention `group_cols` when dates repeat, and explain how to convert a tsibble index that is not a `Date` (#52).
 
-- The tsibble conversion hint no longer suggests `as.Date()` for an integer index such as a year, which would be read as a day count (#52).
+- The tsibble conversion hint no longer suggests `as.Date()` for an integer index such as a year, which would be read as a day count, and names the time zone for a date-time index (#52).
 
 - Documented that `interpolate_series()` leaves other columns `NA` on inserted rows, that a gap longer than `max_gap` stops the call, and that integer value columns can come back as double (#53).
 

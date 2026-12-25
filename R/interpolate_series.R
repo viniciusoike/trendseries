@@ -10,12 +10,13 @@
 #' Kalman smoother is attempted first and linear interpolation is used if the
 #' state-space model cannot be estimated or has no level or slope noise.
 #'
-#' @param data A `data.frame`, `tibble`, or `data.table`. A tsibble needs a
-#'   `Date` index.
-#' @param date_col Name of the date column. It must have class `Date`.
+#' @param data A `data.frame`, `tibble`, or `data.table`.
+#' @param date_col Name of the date column. It must have class `Date`, so
+#'   convert a tsibble index of another class first.
 #' @param value_col Name of one or more numeric value columns.
-#' @param group_cols Optional character vector identifying separate series. A
-#'   grouped tibble or a keyed tsibble needs its grouping variables passed here.
+#' @param group_cols Optional character vector identifying separate series.
+#'   Rows are treated as one series when it is `NULL`, so name the grouping
+#'   variables of a grouped tibble or the keys of a tsibble here.
 #' @param frequency Observations per year. Supported values are 1, 2, 4, 12,
 #'   52, and 365. When `NULL`, the frequency is inferred from the dates. Supply
 #'   it when many periods are missing, because the spacing of the remaining
@@ -44,11 +45,11 @@
 #'   without filling, and a warning names it. Rows are ordered by group and
 #'   date.
 #'
-#'   Rows inserted for absent periods hold `NA` in every column other than the
-#'   date, group, and value columns, even when a column is constant within the
-#'   group, such as a unit label. List such a column in `group_cols` to repeat
-#'   it on inserted rows. Integer value columns can come back as double, since
-#'   interpolated values are not whole numbers in general.
+#'   On rows inserted for absent periods, every input column other than the
+#'   date, group, and value columns is missing, even when it is constant within
+#'   the group, such as a unit label. List such a column in `group_cols` to
+#'   repeat it on inserted rows. Integer value columns can come back as double,
+#'   since interpolated values are not whole numbers in general.
 #'
 #' @details
 #' The Kalman method estimates a basic structural model with [stats::StructTS()]
@@ -112,14 +113,17 @@ interpolate_series <- function(
     data_split <- .split_interpolation_groups(data, group_cols)
   }
 
-  # Repeated dates distort frequency detection, so they are reported first.
   error_call <- rlang::current_env()
-  for (group_data in data_split) {
-    .check_duplicated_periods(group_data[[date_col]], call = error_call)
-  }
-
   detected <- is.null(frequency)
   if (detected) {
+    # Repeated dates distort frequency detection, so they are reported first.
+    for (group_data in data_split) {
+      .check_duplicated_periods(
+        group_data[[date_col]],
+        noun = "date",
+        call = error_call
+      )
+    }
     frequency <- .detect_interpolation_frequency(data_split, date_col)
     if (frequency == 252) {
       frequency <- 365
@@ -462,8 +466,8 @@ interpolate_series <- function(
     )
   }
 
-  skips_weekends <- vapply(dates, .skips_weekends, logical(1))
-  if (any(daily & skips_weekends)) 252 else normalized
+  skips_weekends <- vapply(dates[daily], .skips_weekends, logical(1))
+  if (any(skips_weekends)) 252 else normalized
 }
 
 # Whether dates span at least one weekend day and observe none of them. Dates
@@ -477,6 +481,7 @@ interpolate_series <- function(
 # `detected` is the unsupplied frequency that grouped the dates into periods.
 .check_duplicated_periods <- function(
   periods,
+  noun = "period",
   detected = NULL,
   call = rlang::caller_env()
 ) {
@@ -485,12 +490,13 @@ interpolate_series <- function(
     return(invisible(NULL))
   }
 
+  n <- length(duplicated_periods)
   shown <- .format_periods(duplicated_periods)
   more <- .more_periods(duplicated_periods)
   duplicated <- c("x" = "Duplicated: {.val {shown}}{more}")
   if (is.null(detected)) {
     message <- c(
-      "Found {length(duplicated_periods)} duplicated period{?s} in the data.",
+      "Found {n} duplicated {noun}{cli::qty(n)}{?s} in the data.",
       duplicated
     )
   } else {

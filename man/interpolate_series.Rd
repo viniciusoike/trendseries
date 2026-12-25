@@ -17,15 +17,16 @@ interpolate_series(
 )
 }
 \arguments{
-\item{data}{A \code{data.frame}, \code{tibble}, or \code{data.table}. A tsibble needs a
-\code{Date} index.}
+\item{data}{A \code{data.frame}, \code{tibble}, or \code{data.table}.}
 
-\item{date_col}{Name of the date column. It must have class \code{Date}.}
+\item{date_col}{Name of the date column. It must have class \code{Date}, so
+convert a tsibble index of another class first.}
 
 \item{value_col}{Name of one or more numeric value columns.}
 
-\item{group_cols}{Optional character vector identifying separate series. A
-grouped tibble or a keyed tsibble needs its grouping variables passed here.}
+\item{group_cols}{Optional character vector identifying separate series.
+Rows are treated as one series when it is \code{NULL}, so name the grouping
+variables of a grouped tibble or the keys of a tsibble here.}
 
 \item{frequency}{Observations per year. Supported values are 1, 2, 4, 12,
 52, and 365. When \code{NULL}, the frequency is inferred from the dates. Supply
@@ -60,11 +61,11 @@ with fewer than two observed values in a group is returned on the grid
 without filling, and a warning names it. Rows are ordered by group and
 date.
 
-Rows inserted for absent periods hold \code{NA} in every column other than the
-date, group, and value columns, even when a column is constant within the
-group, such as a unit label. List such a column in \code{group_cols} to repeat
-it on inserted rows. Integer value columns can come back as double, since
-interpolated values are not whole numbers in general.
+On rows inserted for absent periods, every input column other than the
+date, group, and value columns is missing, even when it is constant within
+the group, such as a unit label. List such a column in \code{group_cols} to
+repeat it on inserted rows. Integer value columns can come back as double,
+since interpolated values are not whole numbers in general.
 }
 \description{
 Completes the calendar grid of one or more series and interpolates missing
