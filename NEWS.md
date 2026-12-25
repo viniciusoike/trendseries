@@ -1,3 +1,13 @@
+# trendseries (development version)
+
+- `interpolate_series()` now gives the business-day warning only when daily dates span a weekend and skip every weekend day (#52).
+
+- `interpolate_series()` errors now ask for `frequency` when detection fails or puts different dates in the same period, mention `group_cols` when dates repeat, and explain how to convert a tsibble index that is not a `Date` (#52).
+
+- The tsibble conversion hint no longer suggests `as.Date()` for an integer index such as a year, which would be read as a day count, and names the time zone for a date-time index (#52).
+
+- Documented that `interpolate_series()` leaves other columns `NA` on inserted rows, that a gap longer than `max_gap` stops the call, and that integer value columns can come back as double (#53).
+
 # trendseries 1.8.0
 
 - Added `change = c("ratio", "log", "difference")` to `augment_rolling()` and `roll_series()`, so `stats = "change"` can return log changes or plain differences besides the default ratio.

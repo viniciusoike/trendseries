@@ -11,11 +11,16 @@
 #' state-space model cannot be estimated or has no level or slope noise.
 #'
 #' @param data A `data.frame`, `tibble`, or `data.table`.
-#' @param date_col Name of the date column. It must have class `Date`.
+#' @param date_col Name of the date column. It must have class `Date`, so
+#'   convert a tsibble index of another class first.
 #' @param value_col Name of one or more numeric value columns.
 #' @param group_cols Optional character vector identifying separate series.
+#'   Rows are treated as one series when it is `NULL`, so name the grouping
+#'   variables of a grouped tibble or the keys of a tsibble here.
 #' @param frequency Observations per year. Supported values are 1, 2, 4, 12,
-#'   52, and 365. When `NULL`, the frequency is inferred from the dates.
+#'   52, and 365. When `NULL`, the frequency is inferred from the dates. Supply
+#'   it when many periods are missing, because the spacing of the remaining
+#'   dates can then suggest a lower frequency or none.
 #' @param method Interpolation method. One of `"auto"`, `"kalman"`,
 #'   `"linear"`, or `"spline"`. `"auto"` tries a structural time-series
 #'   Kalman smoother and falls back to linear interpolation, with a message,
@@ -26,7 +31,9 @@
 #'   not converge.
 #' @param max_gap Maximum consecutive missing periods to interpolate. `NULL`
 #'   uses `floor(0.75 * n)`, where `n` is the span from the first through the
-#'   last observed value. Use `Inf` to remove the limit.
+#'   last observed value, so a gap can cover up to three quarters of the span.
+#'   A longer gap in any series stops the whole call with an error instead of
+#'   staying `NA`. Use `Inf` to remove the limit.
 #' @param imputed_col If `TRUE`, add one logical column per value column named
 #'   `imputed_{value_col}`. A flag is true only where a value was filled.
 #' @param .quiet If `TRUE`, suppress fallback, non-convergence,
@@ -37,6 +44,12 @@
 #'   with fewer than two observed values in a group is returned on the grid
 #'   without filling, and a warning names it. Rows are ordered by group and
 #'   date.
+#'
+#'   On rows inserted for absent periods, every input column other than the
+#'   date, group, and value columns is missing, even when it is constant within
+#'   the group, such as a unit label. List such a column in `group_cols` to
+#'   repeat it on inserted rows. Integer value columns can come back as double,
+#'   since interpolated values are not whole numbers in general.
 #'
 #' @details
 #' The Kalman method estimates a basic structural model with [stats::StructTS()]
@@ -100,7 +113,17 @@ interpolate_series <- function(
     data_split <- .split_interpolation_groups(data, group_cols)
   }
 
-  if (is.null(frequency)) {
+  error_call <- rlang::current_env()
+  detected <- is.null(frequency)
+  if (detected) {
+    # Repeated dates distort frequency detection, so they are reported first.
+    for (group_data in data_split) {
+      .check_duplicated_periods(
+        group_data[[date_col]],
+        noun = "date",
+        call = error_call
+      )
+    }
     frequency <- .detect_interpolation_frequency(data_split, date_col)
     if (frequency == 252) {
       frequency <- 365
@@ -110,12 +133,11 @@ interpolate_series <- function(
           "i" = "Business-day calendars are not supported by {.fn interpolate_series}."
         ))
       }
-    } else if (!.quiet && frequency %in% c(1, 2, 4, 12, 52, 365)) {
+    } else if (!.quiet) {
       unit <- .interpolation_unit(frequency)
       cli::cli_inform("Auto-detected frequency {frequency} ({.val {unit}}).")
     }
   }
-  .validate_interpolation_frequency(frequency)
 
   unfilled <- character()
   results <- lapply(data_split, function(group_data) {
@@ -124,7 +146,9 @@ interpolate_series <- function(
       date_col = date_col,
       group_cols = group_cols,
       frequency = frequency,
-      .quiet = .quiet
+      detected = detected,
+      .quiet = .quiet,
+      call = error_call
     )
 
     group_label <- .interpolation_group_label(group_data, group_cols)
@@ -199,7 +223,8 @@ interpolate_series <- function(
   method,
   max_gap,
   imputed_col,
-  .quiet
+  .quiet,
+  call = rlang::caller_env()
 ) {
   if (!is.data.frame(data)) {
     cli::cli_abort("{.arg data} must be a data.frame, tibble, or data.table.")
@@ -223,7 +248,7 @@ interpolate_series <- function(
   }
 
   if (!inherits(data[[date_col]], "Date")) {
-    cli::cli_abort("Column {.val {date_col}} must be of class {.cls Date}.")
+    .abort_not_date(data, date_col, call = call)
   }
   if (anyNA(data[[date_col]])) {
     cli::cli_abort("Column {.val {date_col}} must not contain missing values.")
@@ -305,8 +330,10 @@ interpolate_series <- function(
   invisible(NULL)
 }
 
+.interpolation_frequencies <- c(1, 2, 4, 12, 52, 365)
+
 .validate_interpolation_frequency <- function(frequency) {
-  supported <- c(1, 2, 4, 12, 52, 365)
+  supported <- .interpolation_frequencies
   if (
     !is.numeric(frequency) ||
       length(frequency) != 1 ||
@@ -419,6 +446,16 @@ interpolate_series <- function(
   # Business-day (252) and calendar-day (365) detections count as daily.
   daily <- detected %in% c(252, 365)
   normalized <- unique(replace(detected, daily, 365))
+  supported <- .interpolation_frequencies
+  if (!all(normalized %in% supported)) {
+    cli::cli_abort(
+      c(
+        "Cannot detect the frequency from the spacing of the dates.",
+        "i" = "Supply {.arg frequency}, one of {.val {supported}}."
+      ),
+      call = call
+    )
+  }
   if (length(normalized) > 1) {
     cli::cli_abort(
       c(
@@ -428,7 +465,55 @@ interpolate_series <- function(
       call = call
     )
   }
-  if (any(detected == 252)) 252 else normalized
+
+  skips_weekends <- vapply(dates[daily], .skips_weekends, logical(1))
+  if (any(skips_weekends)) 252 else normalized
+}
+
+# Whether dates span at least one weekend day and observe none of them. Dates
+# inside a single working week span none, so they give no sign of a calendar.
+.skips_weekends <- function(dates) {
+  span <- seq(min(dates), max(dates), by = "day")
+  weekends <- span[lubridate::wday(span, week_start = 1) > 5]
+  length(weekends) > 0 && !any(weekends %in% dates)
+}
+
+# `detected` is the unsupplied frequency that grouped the dates into periods.
+.check_duplicated_periods <- function(
+  periods,
+  noun = "period",
+  detected = NULL,
+  call = rlang::caller_env()
+) {
+  duplicated_periods <- sort(unique(periods[duplicated(periods)]))
+  if (length(duplicated_periods) == 0) {
+    return(invisible(NULL))
+  }
+
+  n <- length(duplicated_periods)
+  shown <- .format_periods(duplicated_periods)
+  more <- .more_periods(duplicated_periods)
+  duplicated <- c("x" = "Duplicated: {.val {shown}}{more}")
+  if (is.null(detected)) {
+    message <- c(
+      "Found {n} duplicated {noun}{cli::qty(n)}{?s} in the data.",
+      duplicated
+    )
+  } else {
+    unit <- .interpolation_unit(detected)
+    message <- c(
+      "Auto-detected frequency {detected} ({.val {unit}}) puts different dates in the same period.",
+      duplicated,
+      "i" = "Supply {.arg frequency} if the series is observed more often."
+    )
+  }
+  cli::cli_abort(
+    c(
+      message,
+      "i" = "If the data contains stacked series, identify them with {.arg group_cols}."
+    ),
+    call = call
+  )
 }
 
 .complete_interpolation_grid <- function(
@@ -436,19 +521,16 @@ interpolate_series <- function(
   date_col,
   group_cols,
   frequency,
-  .quiet
+  detected,
+  .quiet,
+  call = rlang::caller_env()
 ) {
   periods <- .interpolation_periods(data[[date_col]], frequency)
-  duplicated_periods <- sort(unique(periods[duplicated(periods)]))
-
-  if (length(duplicated_periods) > 0) {
-    shown <- .format_periods(duplicated_periods)
-    more <- .more_periods(duplicated_periods)
-    cli::cli_abort(c(
-      "Found {length(duplicated_periods)} duplicated period{?s} in the data.",
-      "x" = "Duplicated: {.val {shown}}{more}"
-    ))
-  }
+  .check_duplicated_periods(
+    periods,
+    detected = if (detected) frequency,
+    call = call
+  )
 
   convention <- .detect_date_convention(data[[date_col]], periods, frequency)
   if (isTRUE(convention$normalized) && !.quiet) {
