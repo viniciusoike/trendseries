@@ -621,7 +621,8 @@ interpolate_series <- function(
 }
 
 .kalman_interpolation <- function(x, frequency) {
-  ts_data <- stats::ts(x, frequency = frequency)
+  # KalmanSmooth() rejects integer input.
+  ts_data <- stats::ts(as.double(x), frequency = frequency)
   n_observed <- sum(!is.na(x))
   seasonal <- frequency > 1 && frequency <= 12
   type <- if (seasonal && n_observed >= 2 * frequency) "BSM" else "trend"
