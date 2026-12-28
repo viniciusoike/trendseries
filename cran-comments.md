@@ -48,9 +48,10 @@ crashed.
 The note comes from the local check. Both win-builder checks returned Status: OK
 with no notes.
 
-The note flags URLs hosted on `tfl.gov.uk` and `cepea.org.br` as "(possibly)
-invalid" because these sites return HTTP 403 to automated clients. The same URLs
-were noted in the 1.7.0 submission.
+The note flags URLs hosted on `tfl.gov.uk`, `cepea.org.br`, and `bcb.gov.br` as
+"(possibly) invalid" because these sites return HTTP 403 to automated clients.
+The `tfl.gov.uk` and `cepea.org.br` URLs were noted in the 1.7.0 submission. The
+`bcb.gov.br` URLs cite the sources of several bundled datasets.
 
 ## Reverse dependencies
 

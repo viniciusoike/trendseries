@@ -546,8 +546,9 @@ interpolate_series <- function(
   } else if (method == "spline") {
     y <- .spline_interpolation(y)
   } else {
+    # KalmanSmooth() rejects integer input.
     kalman <- tryCatch(
-      .kalman_interpolation(y, frequency),
+      .kalman_interpolation(as.double(y), frequency),
       error = function(error) error
     )
 
@@ -585,7 +586,7 @@ interpolate_series <- function(
           "Kalman model did not converge for column {.val {value_col}}{group_label}; estimates may be unreliable."
         )
       }
-      y <- as.vector(kalman)
+      y[missing_in_span] <- kalman[missing_in_span]
     }
   }
 

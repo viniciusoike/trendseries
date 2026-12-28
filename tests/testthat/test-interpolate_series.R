@@ -146,6 +146,76 @@ test_that("Kalman interpolation changes only missing observations", {
   expect_lt(max(abs(result$value[gaps] - truth[gaps])), 3)
 })
 
+make_integer_gaps <- function() {
+  values <- as.integer(100 + 1:60 + round(10 * sin(1:60 * pi / 6)))
+  values[c(20, 21, 40)] <- NA
+  make_monthly_gaps(values)
+}
+
+test_that("integer and double columns get the same Kalman fill", {
+  integers <- make_integer_gaps()
+  doubles <- transform(integers, value = as.double(value))
+
+  result <- interpolate_series(integers, frequency = 12, method = "kalman")
+
+  expect_equal(
+    result,
+    interpolate_series(doubles, frequency = 12, method = "kalman")
+  )
+  observed <- !is.na(integers$value)
+  expect_equal(result$value[observed], integers$value[observed])
+})
+
+test_that("auto keeps the Kalman fill for an integer column", {
+  integers <- make_integer_gaps()
+  doubles <- transform(integers, value = as.double(value))
+
+  expect_no_warning(
+    result <- interpolate_series(integers, frequency = 12, method = "auto")
+  )
+
+  expect_equal(
+    result,
+    interpolate_series(doubles, frequency = 12, method = "auto")
+  )
+  linear <- interpolate_series(integers, frequency = 12, method = "linear")
+  expect_gt(max(abs(result$value - linear$value)), 1)
+})
+
+test_that("the Kalman result is written only to missing positions", {
+  testthat::local_mocked_bindings(
+    .kalman_interpolation = function(x, frequency) {
+      structure(rep(0, length(x)), converged = TRUE, degenerate = FALSE)
+    },
+    .package = "trendseries"
+  )
+  data <- make_monthly_gaps(c(5, 6, NA, 8))
+
+  result <- interpolate_series(data, frequency = 12, method = "kalman")
+
+  expect_equal(result$value, c(5, 6, 0, 8))
+})
+
+test_that("grouped integer columns are filled only where values are missing", {
+  gapped <- make_integer_gaps()
+  complete <- make_monthly_gaps(1:60)
+  expect_identical(interpolate_series(complete, frequency = 12)$value, 1:60)
+
+  panel <- rbind(cbind(group = "a", complete), cbind(group = "b", gapped))
+  result <- interpolate_series(
+    panel,
+    group_cols = "group",
+    frequency = 12,
+    method = "linear"
+  )
+
+  expect_equal(result$value[result$group == "a"], 1:60)
+  expect_equal(
+    result$value[result$group == "b"],
+    interpolate_series(gapped, frequency = 12, method = "linear")$value
+  )
+})
+
 test_that("Kalman non-convergence warns and keeps the Kalman estimates", {
   fit_structts <- .fit_structts
   testthat::local_mocked_bindings(
