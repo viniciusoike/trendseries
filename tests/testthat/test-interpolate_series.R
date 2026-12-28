@@ -182,6 +182,20 @@ test_that("auto keeps the Kalman fill for an integer column", {
   expect_gt(max(abs(result$value - linear$value)), 1)
 })
 
+test_that("the Kalman result is written only to missing positions", {
+  testthat::local_mocked_bindings(
+    .kalman_interpolation = function(x, frequency) {
+      structure(rep(0, length(x)), converged = TRUE, degenerate = FALSE)
+    },
+    .package = "trendseries"
+  )
+  data <- make_monthly_gaps(c(5, 6, NA, 8))
+
+  result <- interpolate_series(data, frequency = 12, method = "kalman")
+
+  expect_equal(result$value, c(5, 6, 0, 8))
+})
+
 test_that("grouped integer columns are filled only where values are missing", {
   gapped <- make_integer_gaps()
   complete <- make_monthly_gaps(1:60)

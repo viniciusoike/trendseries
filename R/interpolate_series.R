@@ -546,8 +546,9 @@ interpolate_series <- function(
   } else if (method == "spline") {
     y <- .spline_interpolation(y)
   } else {
+    # KalmanSmooth() rejects integer input.
     kalman <- tryCatch(
-      .kalman_interpolation(y, frequency),
+      .kalman_interpolation(as.double(y), frequency),
       error = function(error) error
     )
 
@@ -585,7 +586,7 @@ interpolate_series <- function(
           "Kalman model did not converge for column {.val {value_col}}{group_label}; estimates may be unreliable."
         )
       }
-      y <- as.vector(kalman)
+      y[missing_in_span] <- kalman[missing_in_span]
     }
   }
 
@@ -621,8 +622,7 @@ interpolate_series <- function(
 }
 
 .kalman_interpolation <- function(x, frequency) {
-  # KalmanSmooth() rejects integer input.
-  ts_data <- stats::ts(as.double(x), frequency = frequency)
+  ts_data <- stats::ts(x, frequency = frequency)
   n_observed <- sum(!is.na(x))
   seasonal <- frequency > 1 && frequency <= 12
   type <- if (seasonal && n_observed >= 2 * frequency) "BSM" else "trend"
