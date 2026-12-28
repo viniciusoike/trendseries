@@ -39,7 +39,7 @@ crashed.
 
 - Local macOS, R 4.5.1
 - GitHub Actions: Windows (R release), Ubuntu (R release and devel)
-- win-builder: Windows, R 4.6.2 and R-devel (2026-12-23 r91149 ucrt)
+- win-builder: Windows, R 4.6.2 and R-devel (2026-12-27 r91164 ucrt)
 
 ## R CMD check results
 
