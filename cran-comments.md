@@ -1,9 +1,9 @@
 # trendseries 1.8.0
 
-This submission updates the CRAN version, 1.7.0, and addresses its ERROR on
-r-release-windows-x86_64.
+This submission updates the CRAN version, 1.7.0, and addresses an intermittent
+ERROR it had on r-release-windows-x86_64.
 
-## CRAN check ERROR in 1.7.0
+## Intermittent CRAN check ERROR in 1.7.0
 
 One test failed on r-release-windows-x86_64 while running the X-13ARIMA-SEATS
 program. The log shows a segmentation fault, which we attribute to X-13.
@@ -11,9 +11,11 @@ program. The log shows a segmentation fault, which we attribute to X-13.
 `seasonal`, which runs the `x13binary` executable as a separate process. The R
 session survived the fault and completed the remaining tests.
 
-We could not reproduce the crash. The same call succeeded in 480 runs on
-GitHub Actions Windows runners with R 4.6.2 and `trendseries` 1.7.0, and the
-other CRAN flavors report OK. We have not identified the cause inside X-13.
+The failure is intermittent. The CRAN results of 2026-12-31 show OK for 1.7.0 on
+every flavor, including r-release-windows-x86_64. We could not reproduce the
+crash: the same call succeeded in 480 runs on GitHub Actions Windows runners
+with R 4.6.2 and `trendseries` 1.7.0. We have not identified the cause inside
+X-13.
 
 In this version, no test, example, or vignette loads `seasonal` or runs X-13 on
 CRAN. The tests that need it are skipped there and still run in our continuous
