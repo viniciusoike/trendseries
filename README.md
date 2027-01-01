@@ -124,6 +124,10 @@ lines(stl_trend, col = "#C53030")
 
 <img src="man/figures/README-unnamed-chunk-4-1.svg" alt="" width="100%" style="display: block; margin: auto;" />
 
+If you use this package, give it a star on GitHub.
+
+<a href="https://github.com/viniciusoike/trendseries"><img src="https://img.shields.io/badge/Star%20on%20GitHub-%E2%98%85-e3b341?style=for-the-badge&logo=github" alt="Star trendseries on GitHub"></a>
+
 ## Available Methods
 
 The [Trend Extraction
