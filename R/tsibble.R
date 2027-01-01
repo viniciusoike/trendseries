@@ -102,9 +102,20 @@
 #' @noRd
 .abort_not_date <- function(data, date_col, call = rlang::caller_env()) {
   hint <- if (inherits(data, "tbl_ts")) {
+    # A bare number, such as a year, is not a day count that as.Date() can read.
+    # It reads a date-time in UTC, which can move the time to another day.
+    index <- data[[date_col]]
+    convert <- if (inherits(index, "POSIXct")) {
+      timezone <- lubridate::tz(index)
+      "Convert it first, e.g. {.code data[[\"{date_col}\"]] <- as.Date(data[[\"{date_col}\"]], tz = \"{timezone}\")}."
+    } else if (is.object(index)) {
+      "Convert it first, e.g. {.code data[[\"{date_col}\"]] <- as.Date(data[[\"{date_col}\"]])}."
+    } else {
+      "Convert it first, e.g. for years {.code data[[\"{date_col}\"]] <- as.Date(paste0(data[[\"{date_col}\"]], \"-01-01\"))}."
+    }
     c(
       "i" = "Only {.fn augment_trends} and {.fn detrend_series} accept a tsibble index of another class.",
-      "i" = "Convert it first, e.g. {.code data[[\"{date_col}\"]] <- as.Date(data[[\"{date_col}\"]])}."
+      "i" = convert
     )
   }
   cli::cli_abort(

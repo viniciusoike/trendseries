@@ -19,14 +19,19 @@ interpolate_series(
 \arguments{
 \item{data}{A \code{data.frame}, \code{tibble}, or \code{data.table}.}
 
-\item{date_col}{Name of the date column. It must have class \code{Date}.}
+\item{date_col}{Name of the date column. It must have class \code{Date}, so
+convert a tsibble index of another class first.}
 
 \item{value_col}{Name of one or more numeric value columns.}
 
-\item{group_cols}{Optional character vector identifying separate series.}
+\item{group_cols}{Optional character vector identifying separate series.
+Rows are treated as one series when it is \code{NULL}, so name the grouping
+variables of a grouped tibble or the keys of a tsibble here.}
 
 \item{frequency}{Observations per year. Supported values are 1, 2, 4, 12,
-52, and 365. When \code{NULL}, the frequency is inferred from the dates.}
+52, and 365. When \code{NULL}, the frequency is inferred from the dates. Supply
+it when many periods are missing, because the spacing of the remaining
+dates can then suggest a lower frequency or none.}
 
 \item{method}{Interpolation method. One of \code{"auto"}, \code{"kalman"},
 \code{"linear"}, or \code{"spline"}. \code{"auto"} tries a structural time-series
@@ -39,7 +44,9 @@ not converge.}
 
 \item{max_gap}{Maximum consecutive missing periods to interpolate. \code{NULL}
 uses \code{floor(0.75 * n)}, where \code{n} is the span from the first through the
-last observed value. Use \code{Inf} to remove the limit.}
+last observed value, so a gap can cover up to three quarters of the span.
+A longer gap in any series stops the whole call with an error instead of
+staying \code{NA}. Use \code{Inf} to remove the limit.}
 
 \item{imputed_col}{If \code{TRUE}, add one logical column per value column named
 \verb{imputed_\{value_col\}}. A flag is true only where a value was filled.}
@@ -53,6 +60,12 @@ place; leading and trailing missing values remain \code{NA}. A value column
 with fewer than two observed values in a group is returned on the grid
 without filling, and a warning names it. Rows are ordered by group and
 date.
+
+On rows inserted for absent periods, every input column other than the
+date, group, and value columns is missing, even when it is constant within
+the group, such as a unit label. List such a column in \code{group_cols} to
+repeat it on inserted rows. Integer value columns can come back as double,
+since interpolated values are not whole numbers in general.
 }
 \description{
 Completes the calendar grid of one or more series and interpolates missing
