@@ -133,6 +133,11 @@ lines(stl_trend, col = "#C53030")
 
 ![](reference/figures/README-unnamed-chunk-4-1.svg)
 
+If you use this package, give it a star on GitHub.
+
+[![Star trendseries on
+GitHub](https://img.shields.io/badge/Star%20on%20GitHub-%E2%98%85-e3b341?style=for-the-badge&logo=github)](https://github.com/viniciusoike/trendseries)
+
 ## Available Methods
 
 The [Trend Extraction
